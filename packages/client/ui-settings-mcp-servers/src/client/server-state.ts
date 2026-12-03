@@ -1,6 +1,6 @@
 /** The dot and label of one managed server's status, shared by the page rows, the status item, and the selector. */
 import { useEffect, useState } from 'react'
-import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpManagedServerStatus } from '@deepseek-ai/dsh-api-remotes/client'
 import { formatSpan } from './format.ts'
 import type { McpServersLocaleKey } from './locales.ts'

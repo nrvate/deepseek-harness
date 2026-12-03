@@ -7,7 +7,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { IconTrashOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconTrashOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ModelsKey } from './locales.ts'
 import styles from './ModelsSection.module.css'
 
@@ -85,8 +85,6 @@ export interface HeadersEditorProps {
   failure: HeadersFailure | undefined
   /** Id of the element showing the failure message. */
   failureId: string
-  /** Show the failure message below the rows; otherwise the owner shows it. */
-  showFailure: boolean
   /** Section copy. */
   t: (key: ModelsKey) => string
   /** Disable edits. */
@@ -159,7 +157,7 @@ export function HeadersEditor(props: HeadersEditorProps): ReactNode {
         </button>
       </div>
       <span id={hintId} className={styles['advancedHint']}>{t('requestHeadersHint')}</span>
-      {failure === undefined || !props.showFailure
+      {failure === undefined
         ? null
         : <p id={props.failureId} className={styles['error']}>{failure.message}</p>}
     </div>

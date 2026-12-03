@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime, { defineTool, type PostToolDecision } from '@deepseek-ai/dsh-tools'
 import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
@@ -86,6 +87,7 @@ async function bench(config: Partial<Redaction.Config> = {}, provider?: object) 
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   if (provider !== undefined) ctx.provide('credentials', provider as never)
   ctx.tools.register(defineTool({
     name: 'echo', description: 'echo', parameters: { text: { type: 'string', required: true } },

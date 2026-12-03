@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, Checkbox, Input, Modal, SegmentedControl, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Input, Modal, SegmentedControl, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpServersCardProps } from './McpServersCard.tsx'
 import type { EditorError, EditorState, McpServersState, ValueDraft, ValueMode } from './mcp-servers-controller.ts'
 import type { McpServersLocaleKey } from './locales.ts'

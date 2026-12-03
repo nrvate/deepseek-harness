@@ -47,7 +47,7 @@ export type { McpAlwaysAllowFace, McpAlwaysAllowProps } from './McpAlwaysAllow.t
 export type { McpTrayFace, McpTrayServer, McpTrayState } from './mcp-tray-controller.ts'
 export type { McpServersLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** MCP servers page copy. */
     'settings.mcpServers': McpServersLocaleKey

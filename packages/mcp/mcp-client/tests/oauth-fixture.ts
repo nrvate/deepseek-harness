@@ -12,7 +12,7 @@ import WebServer from '@deepseek-ai/dsh-host-webserver'
 import McpPolicyStore from '@deepseek-ai/dsh-mcp-policy'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import Tools from '@deepseek-ai/dsh-tools'
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { toNodeHandler, type NodeIncomingMessageLike } from '@modelcontextprotocol/node'
@@ -120,7 +120,7 @@ export async function oauthWorld(interactive = true, webHost = '127.0.0.1') {
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(Tools)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   // These worlds call the fixture's tools unattended, directly and through a manager whose entries carry no tool
   // policy. The connector plugin specs share this world and register the fixture server under their own names.
   const unattended = ['oauth', 'linear', 'notion', 'tencent-docs']

@@ -55,7 +55,7 @@ kind: "package-reference"
 
 强制执行依靠工具注册表的限制，施加在服务为每个 agent 创建的作用域上。该限制按 [`mcp-status`](../mcp-status/README.zh.md) 报告的公开名称，拒绝会话未使用的每个服务器的工具。工具 schema、查找、执行和 PTC 绑定都经过同一个注册表解析器，因此被拒绝的工具不出现在请求中，直接调用它会返回 `UNKNOWN_TOOL`。
 
-限制逐个列出工具名称，因此服务在 `agent/created`、`tools/change`、`mcp-status/changed` 和 `select` 时重新计算。只有被拒绝的集合发生变化时才替换 agent 的限制。agent 的作用域和限制随 agent 一起销毁。
+限制逐个列出工具名称，包括尚无任何来源提供的工具，因此服务在 `agent/created`、`mcp-status/changed`、配置默认值变化和 `select` 时重新计算。只有被拒绝的集合发生变化时才替换 agent 的限制。agent 的作用域和限制随 agent 一起销毁。
 
 [`mcp-client`](../mcp-client/README.zh.md) 在提供服务器指令之前询问 `isActive`，[`mcp-resources`](../mcp-resources/README.zh.md) 在列出服务器名称或处理资源请求之前询问它。`mcp-resources` 还用 `hideWhenNone` 登记它的三个共享工具。
 

@@ -282,7 +282,7 @@ describe('web e2e: MCP servers page', () => {
     const agent = scaffold.ctx.agents.get(sessionId)
     if (agent === undefined) throw new Error('the seeded session has no live agent')
     const everythingTools = (): string[] =>
-      scaffold.ctx.tools.schemas(agent).map(tool => tool.name).filter(name => name.startsWith('mcp__everything__'))
+      scaffold.ctx.tools.getAll(agent).map(tool => tool.name).filter(name => name.startsWith('mcp__everything__'))
     expect(everythingTools()).toContain('mcp__everything__echo')
 
     await chip.click()

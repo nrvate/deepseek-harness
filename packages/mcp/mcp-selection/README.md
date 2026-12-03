@@ -55,7 +55,7 @@ A delegated child Session starts with a copy of its parent's logged selection, w
 
 Enforcement is a tool-registry restriction on a scope the service creates per agent. The restriction denies the tools of every server the Session does not use, by the public names [`mcp-status`](../mcp-status/README.md) reports. One registry resolver feeds tool schemas, lookup, execution, and PTC bindings, so a denied tool is absent from the request and a direct call to it returns `UNKNOWN_TOOL`.
 
-A restriction names tools one by one, so the service recomputes on `agent/created`, `tools/change`, `mcp-status/changed`, and `select`. It replaces an agent's restriction only when the denied set would differ. The agent's scope and restriction are disposed with the agent.
+A restriction names tools one by one, including a tool nothing offers yet, so the service recomputes on `agent/created`, `mcp-status/changed`, a change to the configured defaults, and `select`. It replaces an agent's restriction only when the denied set would differ. The agent's scope and restriction are disposed with the agent.
 
 [`mcp-client`](../mcp-client/README.md) asks `isActive` before contributing a server's instructions, and [`mcp-resources`](../mcp-resources/README.md) asks it before naming a server or serving a resource request. `mcp-resources` also registers its three shared tools with `hideWhenNone`.
 

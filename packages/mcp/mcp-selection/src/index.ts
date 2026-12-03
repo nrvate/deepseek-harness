@@ -88,8 +88,6 @@ export class McpSelection extends Service {
   private readonly masks = new Map<Agent, AgentMask>()
   /** Tool names that serve MCP servers in general; hidden from a Session with no active server. */
   private readonly sharedTools = new Set<string>()
-  /** Set while this service changes restrictions, whose `tools/change` it must not answer. */
-  private refreshing = false
   private projection!: ProjectionHandle<McpServersProjection>
 
   /**
@@ -116,7 +114,6 @@ export class McpSelection extends Service {
       return undefined
     }, { prepend: true })
     // A server's tools arrive and leave with its connection, and a restriction names tools one by one.
-    ctx.on('tools/change', () => { this.refresh() })
     ctx.on('mcp-status/changed', () => { this.refresh() })
     ctx.on('loader/volatile-update', () => { this.refresh() })
   }
@@ -219,29 +216,19 @@ export class McpSelection extends Service {
 
   /**
    * Bring every agent's restriction in line with its Session's selection. A
-   * restriction is replaced only when it would deny a different set, so a
-   * registry change that concerns no inactive server changes nothing.
+   * restriction names every unwanted tool, including one nothing offers yet,
+   * and is replaced only when it would deny a different set.
    */
   private refresh(): void {
-    if (this.refreshing) return
-    this.refreshing = true
-    try {
-      for (const [agent, mask] of this.masks) {
-        const unwanted = this.unwanted(agent)
-        const visible = this.selfCtx.tools.schemas(agent).map(tool => tool.name)
-        const settled = !visible.some(name => unwanted.has(name)) && [...mask.denied].every(name => unwanted.has(name))
-        if (settled) continue
-        mask.lift?.()
-        mask.lift = undefined
-        // With the old restriction lifted, the view lists every tool the agent inherits.
-        const deny = this.selfCtx.tools.schemas(agent).map(tool => tool.name).filter(name => unwanted.has(name))
-        mask.denied = new Set(deny)
-        if (deny.length === 0) continue
-        mask.scope ??= createScope(this.selfCtx, agent)
-        mask.lift = mask.scope.ctx.tools.restrict({ deny })
-      }
-    } finally {
-      this.refreshing = false
+    for (const [agent, mask] of this.masks) {
+      const unwanted = this.unwanted(agent)
+      if (unwanted.size === mask.denied.size && [...unwanted].every(name => mask.denied.has(name))) continue
+      mask.lift?.()
+      mask.lift = undefined
+      mask.denied = unwanted
+      if (unwanted.size === 0) continue
+      mask.scope ??= createScope(this.selfCtx, agent)
+      mask.lift = mask.scope.ctx.tools.restrict({ deny: [...unwanted] })
     }
   }
 }

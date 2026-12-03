@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, Modal, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpServersCardProps } from './McpServersCard.tsx'
 import type { McpProbeResult, ProbeState } from './mcp-servers-controller.ts'
 import { formatLatency } from './format.ts'

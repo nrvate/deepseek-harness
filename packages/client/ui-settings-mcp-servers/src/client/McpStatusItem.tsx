@@ -10,10 +10,10 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Button, StateDot, Switch, Tooltip, useDismissOnOutsidePointer,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpServerStats } from '@deepseek-ai/dsh-api-remotes/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the composer's SlotMap merge (the 'conversation.composer.dock' entry).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 // Type-only: the `mcpServers` projection key.

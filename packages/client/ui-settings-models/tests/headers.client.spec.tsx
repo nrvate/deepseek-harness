@@ -30,7 +30,8 @@ function piAiNamespace(profile: Record<string, JsonValue> = {}, withHeaders = tr
   }
 }
 
-function setup(namespace: SettingsNamespaceView) {
+/** Mount one provider's card; the header rows sit in the advanced-settings fold, which `unfold` opens. */
+function setup(namespace: SettingsNamespaceView, unfold = true) {
   const writeSettings = vi.fn<ModelsOperations['writeSettings']>(() => Promise.resolve({ kind: 'written', view: namespace }))
   const operations: ModelsOperations = {
     storeCredential: vi.fn(() => Promise.resolve(undefined)),
@@ -41,6 +42,7 @@ function setup(namespace: SettingsNamespaceView) {
   const onClose = vi.fn()
   render(<ProviderEditor provider="route" displayName="Route" namespace={namespace} schema={settingsSchema}
     settingsPath={['providers', 'route']} operations={operations} t={key => en[key]} readOnly={false} onClose={onClose} />)
+  if (unfold) fireEvent.click(fold())
   return { writeSettings, onClose }
 }
 
@@ -50,6 +52,7 @@ const value = (position: number) => screen.getByRole<HTMLInputElement>('textbox'
 const add = () => screen.getByRole<HTMLButtonElement>('button', { name: en.headerAdd })
 const remove = (position: number) => screen.getByRole<HTMLButtonElement>('button', { name: `${en.headerRemove} ${String(position)}` })
 const apply = () => screen.getByText<HTMLButtonElement>(en.apply)
+const fold = () => screen.getByRole<HTMLButtonElement>('button', { name: en.customized })
 const type = (element: HTMLInputElement, text: string): void => { fireEvent.change(element, { target: { value: text } }) }
 
 describe('request header rows', () => {
@@ -110,26 +113,24 @@ describe('request header rows', () => {
     type(name(2), headerName)
     type(value(2), headerValue)
     const text = message.replace('{index}', '2')
-    // The fold is closed, so the card shows the failure beside the disabled Apply.
-    expect(screen.getByText(text)).toBeTruthy()
-    expect(apply().disabled).toBe(true)
+    expect(document.getElementById('route-headers-failure')?.textContent).toBe(text)
+    expect(name(2).getAttribute('aria-invalid')).toBe('true')
+    // Apply stays available and refuses: nothing is written and the keyboard moves to the refused row.
+    expect(apply().disabled).toBe(false)
     fireEvent.click(apply())
     expect(writeSettings).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(name(2))
     fireEvent.click(remove(2))
     expect(screen.queryByText(text)).toBeNull()
-    expect(apply().disabled).toBe(false)
   })
 
-  it('marks the refused row and shows its failure inside the open fold', () => {
-    setup(piAiNamespace())
-    const fold = document.querySelector('details')
-    if (fold === null) throw new Error('the customized-settings fold did not render')
-    fold.open = true
-    fireEvent(fold, new Event('toggle'))
-    fireEvent.click(add())
-    type(name(1), 'Bad Name')
-    expect(name(1).getAttribute('aria-invalid')).toBe('true')
-    expect(document.getElementById('route-headers-failure')?.textContent).toBe(en.headerNameInvalid.replace('{index}', '1'))
+  it('unfolds the advanced settings to show a refused stored header', () => {
+    const { writeSettings } = setup(piAiNamespace({ headers: { 'Bad Name': 'v' } }), false)
+    expect(fold().getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(apply())
+    expect(fold().getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(name(1))
+    expect(writeSettings).not.toHaveBeenCalled()
   })
 
   it('offers no header rows for a profile whose schema declares none', () => {

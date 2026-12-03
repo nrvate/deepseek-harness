@@ -2,19 +2,23 @@
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import AgentRegistry, { agentEvents, type Agent, type ModelSelection } from '@deepseek-ai/dsh-agent'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { createScope } from '@deepseek-ai/dsh-scope'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime, { type PreToolDecision } from '@deepseek-ai/dsh-tools'
+import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import WebRuntime, { type WebFetchProvider } from '@deepseek-ai/dsh-web'
-import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { Agent } from '@deepseek-ai/dsh-agent'
 import * as ToolWeb from '../src/index.ts'
 import { hostAllowed } from '../src/fetch-approval.ts'
 
 const roots: Context[] = []
 afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.dispose())) })
 
-const agent = { session: { id: 'session' } } as Agent
+const current = (): Readonly<ModelSelection> | undefined => ({ provider: 'test', model: 'test' })
+const agent = { id: 'session', session: { id: 'session', requestContext: () => undefined }, model: { current } } as Agent
 
 async function bench(config: ToolWeb.Config = {}) {
   const ctx = new Context()
@@ -22,6 +26,8 @@ async function bench(config: ToolWeb.Config = {}) {
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
+  await ctx.plugin(AgentRegistry)
   await ctx.plugin(WebRuntime, { fetchProvider: 'stub-fetch' })
   const fetched: string[] = []
   const provider: WebFetchProvider = {
@@ -34,15 +40,18 @@ async function bench(config: ToolWeb.Config = {}) {
   }
   ctx.web.registerFetchProvider(provider)
   await ctx.plugin(ToolWeb, config)
+  await ctx.plugin(Object.assign((inner: Context) => { createScope(inner, agent) }, { inject: ['tools'] }))
+  // tool-web adds `web_fetch` for an Agent once its creation is announced.
+  await agentEvents(ctx, agent).serial('agent/created', { source: 'startup' })
   const request = vi.fn((_request: { reason?: string; displayReason?: { en: string } }) => Promise.resolve<'allowed-once' | 'rejected'>('allowed-once'))
   ctx.provide('approval', { request } as never)
   let seq = 0
   /** Call in a model step that admits `web_fetch`, as the test Session's agent, or with no agent when `caller` is null. */
   const call = async (url: unknown, caller: Agent | null = agent) => {
     const signal = new AbortController().signal
-    const toolSet = await ctx.tools.resolve({ agent, modelSelection: { provider: 'deepseek-official', model: 'deepseek-v4-flash' }, signal })
+    const toolStep = ToolStep.capture(ctx.tools, agent)
     return executeToolFixture(ctx, {
-      name: 'web_fetch', arguments: { url }, callId: ToolCallId(`fetch-${++seq}`), signal, toolSet,
+      name: 'web_fetch', arguments: { url }, callId: ToolCallId(`fetch-${++seq}`), signal, toolStep,
       ...caller === null ? {} : { agent: caller },
     })
   }

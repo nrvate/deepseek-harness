@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { Button, Input, Modal, StateDot, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal, StateDot, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpToolInfo, McpToolMode, McpToolPolicy } from '@deepseek-ai/dsh-api-remotes/client'
 import { TOOL_MODE_LABEL, TOOL_MODES } from './tool-modes.ts'
 import type { McpServersCardProps } from './McpServersCard.tsx'

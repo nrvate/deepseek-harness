@@ -5,9 +5,9 @@
  */
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import { Button, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import { McpServerEditor, RemoveDialog } from './McpServerEditor.tsx'
 import { McpProbeDialog } from './McpProbeDialog.tsx'

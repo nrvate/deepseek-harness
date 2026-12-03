@@ -6,8 +6,8 @@
  */
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: the approval panel's SlotMap merge (the 'conversation.approval.action' entry).
 import type {} from '@deepseek-ai/dsh-client-ui-approval/client'
 

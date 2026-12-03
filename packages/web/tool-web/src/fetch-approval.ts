@@ -55,7 +55,7 @@ export function assertAllowedHosts(allowed: readonly string[]): void {
 export function registerFetchApproval(ctx: Context, approval: FetchApproval, allowed: readonly string[]): void {
   ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => {
     if (exec.name !== 'web_fetch' || approval === 'allow') return next()
-    if (ctx.tools.executable(exec.name, exec.agent, exec.toolSet) === undefined) return next()
+    if (exec.definition === undefined) return next()
     const url = String((exec.arguments as { url?: unknown } | null)?.url)
     let host: string | undefined
     try {

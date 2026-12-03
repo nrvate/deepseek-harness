@@ -11,7 +11,7 @@ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import McpStatus, { type McpServerHandle } from '@deepseek-ai/dsh-mcp-status'
@@ -48,7 +48,7 @@ async function harness(adapter: MockAdapter, defaultActive: Record<string, boole
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(McpStatus)
@@ -136,7 +136,7 @@ describe('configured defaults', () => {
     const ctx = await harness(new MockAdapter([]))
     connect(ctx, 'beta', ['fetch'], false)
     expect(ctx.mcpSelection.isActive('beta', undefined)).toBe(true)
-    expect(ctx.tools.schemas().map(tool => tool.name)).toContain('mcp__beta__fetch')
+    expect(ctx.tools.getAll().map(tool => tool.name)).toContain('mcp__beta__fetch')
   })
 })
 
@@ -296,7 +296,7 @@ describe('enforcement', () => {
     }))
     const stop = ctx.mcpSelection.hideWhenNone(['list_mcp_resources'])
     const agent = await create(ctx, 'shared')
-    const visible = (): string[] => ctx.tools.schemas(agent).map(tool => tool.name).sort()
+    const visible = (): string[] => ctx.tools.getAll(agent).map(tool => tool.name).sort()
 
     expect(visible()).toEqual(['list_mcp_resources', 'mcp__alpha__search', 'read'])
     ctx.mcpSelection.select(agent, [])

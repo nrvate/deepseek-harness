@@ -1,4 +1,2 @@
-- insert:
-    - id: remote-config
-      name: '@deepseek-ai/dsh-remote-config'
-      disabled: false
+# This fork composes no `remote-config` row, so the Desktop Host starts no request to the configuration endpoint.
+[]

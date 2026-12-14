@@ -114,7 +114,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     title: 'Remote configuration',
     mode: 'core',
     consumers: [],
-    note: 'Retrieves and persists validated configuration by default on Desktop; consumers own the resulting product behavior.',
+    note: 'Retrieves and persists validated configuration where a composition inserts it; no shipped profile does. Consumers own the resulting product behavior.',
   },
   {
     key: 'remoteConnection',

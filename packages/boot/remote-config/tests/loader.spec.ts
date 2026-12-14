@@ -11,7 +11,6 @@ import { pathToFileURL } from 'node:url'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CONFIG_ENDPOINT } from '../src/config.ts'
 import RemoteConfig from '../src/index.ts'
-import { load } from 'js-yaml'
 
 const roots: string[] = []
 const contexts: Context[] = []
@@ -28,15 +27,10 @@ async function boot(root: string, endpoint = 'https://example.test/config', with
   if (withAccount) ctx.provide('deepseekAccount', { getDeviceIdentity: async () => ({ userId: 'abc' }) })
   await ctx.plugin(Loader)
   Object.assign(ctx.loader.builtins, { include: Include, storage: Storage, json: StorageJson, domain: StorageDomain, config: RemoteConfig })
-  const shipped = load(await readFile(new URL('../../../../apps/desktop-host/cordis.patch.yml', import.meta.url), 'utf8')) as {
-    insert: { id: string; disabled: boolean }[]
-  }[]
-  const row = shipped.flatMap(patch => patch.insert).find(entry => entry.id === 'remote-config')
-  if (!row) throw new Error('Missing Desktop remote-config row')
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
     '- name: cordis:storage', '- name: cordis:json', '  config:', `    root: ${JSON.stringify(join(root, 'storages'))}`,
-    '- name: cordis:domain', '  config:', '    backend: json', '- name: cordis:config', `  disabled: ${row.disabled}`,
+    '- name: cordis:domain', '  config:', '    backend: json', '- name: cordis:config', '  disabled: false',
     '  config:', `    endpoint: ${endpoint}`, '',
   ].join('\n'))
   await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(configPath).href } })

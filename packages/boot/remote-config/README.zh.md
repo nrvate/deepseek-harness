@@ -22,15 +22,16 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-私有 Desktop Host bundle 在插件管理器中隐藏，并默认启用 `remote-config`。可以在 profile patch 中设置 `disabled: true` 停止获取配置。npm CLI 组合不包含此插件。自定义组合需要已配置存储后端的 `storageDomain`。
+随产品发布的 profile 都不组合此插件：Desktop Host bundle 不插入 `remote-config` 行，npm CLI 组合也不包含它，因此不会有请求发往配置接口。只有依赖本包的组合插入下面这一行时才会开始获取配置。自定义组合需要已配置存储后端的 `storageDomain`。
 
 仅固定配置接口携带身份请求头。`X-Harness-Anonymous-User-Id` 使用 Harness home 的匿名 UUID；账号资料 ID 可用时，`X-Harness-User-Hash` 使用其原始 UTF-8 字符串的 SHA-256 小写十六进制摘要。每次刷新重新读取身份，缺失字段直接省略。
 
 ```yaml
-- id: remote-config
-  disabled: false
-  config:
-    endpoint: https://harness.deepseek.com/api/v0/config
+- insert:
+    - id: remote-config
+      name: '@deepseek-ai/dsh-remote-config'
+      config:
+        endpoint: https://harness.deepseek.com/api/v0/config
 ```
 
 响应采用 YAML，包含 `schema_version: 1`、非空 `revision` 和 `features`。支持的可选配置项为 `recommended_update_channel`（`stable`、`develop`、`nightly`）及 `auto_enable_experimental_plugins`（默认 `false`）。未知字段会被忽略。没有可用配置时不推荐任何渠道。revision 是不透明标识，不用于版本排序。
@@ -81,7 +82,6 @@ ctx.effect(() => ctx.remoteConfig.subscribe(({ features }) => {
 
 - [存储 domain](../../storage/storage-domain/README.zh.md)——类型化数据持久化。
 - [应用启动](../app-boot/README.zh.md)——profile patch。
-- [Desktop](../../../apps/desktop/README.zh.md)——私有组合。
 
 <a id="model-experience"></a>
 ## 模型体验

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-api-mcp-controller",
   "description": "Remote for MCP tool lists, usage counters, per-session server selection, and one-click tool allowance",
-  "version": "0.2.2-rc.4",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

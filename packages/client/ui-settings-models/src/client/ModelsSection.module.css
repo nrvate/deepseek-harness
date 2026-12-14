@@ -1265,7 +1265,17 @@ select.input {
 }
 
 .fetchDialog {
-  max-width: 520px;
+  /* Opens wide enough for a provider's long model ids and at one height
+     whatever the search matches, so filtering does not move the search box;
+     its corner drags to any size the window allows. The dialog's
+     `overflow: hidden` is what lets `resize` apply. */
+  width: min(640px, 100%);
+  height: min(560px, 100%);
+  min-width: min(380px, 100%);
+  max-width: 100%;
+  min-height: min(320px, 100%);
+  max-height: 100%;
+  resize: both;
 
   /* The candidate list scrolls inside this dialog, an elevated surface, so the
      scrollbar indirection is rebound here rather than on the scrolling child:
@@ -1275,8 +1285,17 @@ select.input {
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
+/* The content column and the dialog body inside it take the height the
+   footer leaves, so the candidate list grows and shrinks with the dialog. */
+.fetchContent,
+.fetchContent > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .candidateToolbar {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
@@ -1291,7 +1310,8 @@ select.input {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: 320px;
+  flex: 1 1 auto;
+  min-height: 0;
   margin: 0;
   overflow-y: auto;
   padding: 0;

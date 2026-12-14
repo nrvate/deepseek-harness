@@ -121,6 +121,10 @@ The provider editor's customized-settings fold gained a **Request headers** grou
 
 `credentialOnboarding` now defaults to `false`, so the API-key and sign-in dialog opens on start only for a deployment that sets it. The reasoning switch matches hand-declared models: a model the installed catalog does not describe reasons at every level while its `reasoningEfforts` is absent, so the switch reads on there and shows the level rows it would start from, storing them once one is edited; switching it off stores `false`, which declares the model non-reasoning, because removing the field would leave it reasoning. A model the catalog describes is unchanged: switching off removes the field and the catalog's levels apply.
 
+### Fetched-models picker size
+
+The picker that **Fetch available models** opens is 640px wide and 560px tall where the window allows, against upstream's 380px width, and keeps that size while the search narrows the list. Dragging its lower-right corner resizes it up to the window, and the candidate list takes the height the dialog has.
+
 ## Approval prompts: the extra-action slot
 
 `ui-approval` ([README](packages/client/ui-approval/README.md)) declares a `conversation.approval.action` list slot beside Reject and Allow once. An action receives the requesting tool's name, the correlated call id when there is one, whether the request is already being answered, and an `answer` callback; it does its own work and then answers, renders nothing for requests it does not concern, and the panel ignores a second answer. The MCP **Always allow** action is its first consumer.

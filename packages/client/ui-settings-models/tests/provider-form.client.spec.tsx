@@ -160,7 +160,7 @@ function ctxWith(face: object): PageContext {
   const existing = contexts.get(face)
   if (existing !== undefined) return existing
   const ctx = Object.assign(new Context(), { remote: { ...face,
-    session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+    models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
   } })
   contexts.set(face, ctx)
   return ctx
@@ -1262,7 +1262,7 @@ describe('hand-declared providers', () => {
 
   it('creates a custom provider without changing the default model', async () => {
     const { face, mutate, set, onClose } = mountCard()
-    const initialize = vi.spyOn(ctxWith(face).remote.session, 'initializeDefaultModel')
+    const initialize = vi.spyOn(ctxWith(face).remote.models, 'initializeDefaultModel')
     fireEvent.change(screen.getByLabelText(en.customRoute), { target: { value: 'acme-gateway' } })
     fireEvent.change(screen.getByLabelText(en.baseUrl), { target: { value: 'https://gateway.example/v1' } })
     fireEvent.change(screen.getByLabelText(en.keyInput), { target: { value: 'test-key' } })
@@ -1991,9 +1991,11 @@ describe('hand-declared providers', () => {
     fireEvent.change(screen.getByLabelText(en.baseUrl), { target: { value: 'https://acme.test/v1' } })
     fireEvent.click(screen.getByRole('button', { name: en.addModel }))
     fireEvent.change(screen.getByLabelText(`${en.modelId} 1`), { target: { value: 'm' } })
+    expect(document.querySelector('[data-footer-note]')).toBeNull()
     fireEvent.click(screen.getByText(en.create))
 
-    await screen.findByText('read-only settings')
+    const note = await screen.findByText('read-only settings')
+    expect(note.closest('[data-footer-note]')).not.toBeNull()
     expect(onClose).not.toHaveBeenCalled()
   })
 

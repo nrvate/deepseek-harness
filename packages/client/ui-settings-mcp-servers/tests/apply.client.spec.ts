@@ -103,7 +103,7 @@ describe('ui-settings-mcp-servers apply', () => {
 
     const items = slots.entries('plugins.item')
     expect(items).toHaveLength(1)
-    expect(items[0]?.options).toMatchObject({ id: 'mcp-servers', order: 50 })
+    expect(items[0]?.options).toMatchObject({ id: 'mcp-servers', order: 60 })
     expect(resolveSlotLabel(items[0]?.options.label)).toBe('MCP 服务器')
     expect(items[0]?.locale).toBe(NS)
     expect(slots.entries('shell.overlay')).toHaveLength(1)

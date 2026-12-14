@@ -1,44 +1,23 @@
 /**
- * Internal platform-profile builders for the local sandbox provider.
+ * Internal Landlock and Seatbelt profile builders for the local sandbox
+ * provider; `@deepseek-ai/dsh-util-bwrap` builds the bwrap profile.
  *
  * @module @deepseek-ai/dsh-sandbox-local/profiles
  */
 
-import { realpathSync, statSync } from 'node:fs'
+import { realpathSync } from 'node:fs'
 import { grantArgs as landlockGrantArgs } from '@deepseek-ai/node-addon-system/landlock-run'
 import { workspaceWritableRoots, writableRoots } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
 
-/** One protected path as it exists now: its canonical spelling and whether it is a directory; undefined while missing. */
-function existingProtectedPath(path: string): { path: string; directory: boolean } | undefined {
+/** The canonical spelling of a protected path that exists now; undefined while it is missing. */
+function canonicalIfPresent(path: string): string | undefined {
   try {
-    const canonical = realpathSync(path)
-    return { path: canonical, directory: statSync(canonical).isDirectory() }
+    return realpathSync(path)
   } catch (_error) {
-    // A missing path has nothing to hide, and bwrap cannot mount over it.
+    // A missing path has no second spelling to deny.
     return undefined
   }
-}
-
-/**
- * Build the bwrap profile arguments for one file-effect policy. Each existing
- * protected path is hidden after every other mount: a directory behind an empty
- * tmpfs, a file behind `/dev/null`.
- * @param policy - file-effect policy to express as bwrap mounts.
- * @returns profile arguments before the trailing separator and command argv.
- */
-export function bwrapProfileArgs(policy: SandboxPolicy): string[] {
-  const args = ['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent']
-  if (policy.mode === 'workspace-write') {
-    args.push('--tmpfs', '/tmp')
-    for (const root of workspaceWritableRoots(policy)) args.push('--bind', root, root)
-  }
-  for (const entry of policy.protectedPaths ?? []) {
-    const found = existingProtectedPath(entry)
-    if (found === undefined) continue
-    args.push(...found.directory ? ['--tmpfs', found.path] : ['--ro-bind', '/dev/null', found.path])
-  }
-  return args
 }
 
 /**
@@ -80,8 +59,8 @@ export function seatbeltProfileArgs(policy: SandboxPolicy): string[] {
   // Later SBPL rules win, so the denial follows every grant. Both spellings are denied: the
   // configured one and, for a path that exists, its canonical one (`/var` is `/private/var`).
   const protectedPaths = new Set((policy.protectedPaths ?? []).flatMap((entry) => {
-    const found = existingProtectedPath(entry)
-    return found === undefined ? [entry] : [entry, found.path]
+    const canonical = canonicalIfPresent(entry)
+    return canonical === undefined ? [entry] : [entry, canonical]
   }))
   if (protectedPaths.size > 0) {
     forms.push(`(deny file-read* file-write* ${[...protectedPaths].map(path => `(subpath ${sbplString(path)})`).join(' ')})`)

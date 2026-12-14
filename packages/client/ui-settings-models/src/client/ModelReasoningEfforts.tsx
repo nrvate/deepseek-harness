@@ -1,6 +1,6 @@
 /** Reasoning-level declarations for a model on a pi-ai route. */
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import { IconPlusOutlineRegular, IconTrashOutlineRegular, Switch, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DeepSeekModelDraft } from './DeepSeekModelsEditor.tsx'
@@ -18,7 +18,7 @@ type Entries = readonly (readonly [string, unknown])[]
  */
 const INITIAL_LEVELS: readonly string[] = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 
-/** The wire value a level sends unless its row says otherwise; `null` is the Off entry that sends nothing. */
+/** The wire value a level sends unless its row says otherwise; `null` is the Off entry, which names no value. */
 function defaultValue(level: string): string | null {
   return level === 'off' ? null : level
 }
@@ -196,7 +196,7 @@ export function ModelReasoningEfforts(props: ModelReasoningEffortsProps): ReactN
    * @param renamedTo - the level a renamed default row now declares, when this
    *   write renames the row the default names.
    */
-  const write = (next: Entries | false | undefined, renamedTo?: string): void => {
+  const write = useCallback((next: Entries | false | undefined, renamedTo?: string): void => {
     const kept = next === undefined || next === false ? [] : next
     const selected = readDefaultEffort(model)
     const follows = renamedTo !== undefined && selected !== undefined
@@ -207,7 +207,11 @@ export function ModelReasoningEfforts(props: ModelReasoningEffortsProps): ReactN
       return
     }
     onChange(selected !== undefined && !survives ? withDefaultEffort(withLevels, undefined) : withLevels)
-  }
+  }, [model, onChange])
+  // Switching off removes the field where that keeps the catalog's levels; elsewhere only `false` stops reasoning.
+  const onReasoningChange = useCallback((on: boolean): void => {
+    write(on ? initialEntries : inherits ? undefined : false)
+  }, [inherits, initialEntries, write])
   const replaceAt = (current: Entries, index: number, entry: readonly [string, unknown]): Entries =>
     current.map((existing, at) => at === index ? entry : existing)
 
@@ -265,8 +269,7 @@ export function ModelReasoningEfforts(props: ModelReasoningEffortsProps): ReactN
           checked={entries !== undefined}
           label={label}
           disabled={disabled}
-          // Switching off removes the field where that keeps the catalog's levels; elsewhere only `false` stops reasoning.
-          onChange={(on) => { write(on ? initialEntries : inherits ? undefined : false) }}
+          onChange={onReasoningChange}
         />
       </div>
       {entries === undefined

@@ -97,7 +97,7 @@ export function apply(ctx: ClientContext): void {
   }, 'ui-settings-mcp-servers: host invalidations')
   const face = controller.inject()
   ctx.slots.inject('plugins.item', () => ctx.slots.register({
-    name: 'plugins.item', id: 'mcp-servers', order: 50, label: () => t('title'), locale: NS, inject: () => face,
+    name: 'plugins.item', id: 'mcp-servers', order: 60, label: () => t('title'), locale: NS, inject: () => face,
   }, McpServersCard))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'mcp-servers-toast', locale: NS,

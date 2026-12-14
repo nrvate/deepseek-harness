@@ -5,7 +5,8 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import McpStatus from '@deepseek-ai/dsh-mcp-status'
-import { Session, type SessionId } from '@deepseek-ai/dsh-session'
+import { type SessionId } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
@@ -23,6 +24,7 @@ afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.d
 async function host(): Promise<Context> {
   const ctx = new Context()
   roots.push(ctx)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -130,7 +132,7 @@ it('shows the catalog only where the loader is callable and retires it with the 
   expect((await section(restricted.agent))?.text).toBe('')
   expect((await section(peer.agent))?.text).toBe(catalog)
 
-  const session = Session.create(brandString<SessionId>('catalog-session'))
+  const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('catalog-session') })
   const admit = async () => {
     const assembly = await ctx.systemPrompt.assemble({ session })
     for (const { message, intent } of assembly.systemUpdates(false)) session.append('system/message', { turn: 1, step: 1, message }, intent)

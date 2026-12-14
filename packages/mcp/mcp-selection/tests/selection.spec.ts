@@ -5,15 +5,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { createUserMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { Session, SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
-import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import { createUnpublishedSession, MemorySessionDataService, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import McpStatus, { type McpServerHandle } from '@deepseek-ai/dsh-mcp-status'
 import McpSelection, { mcpServersProjectionDefinition } from '../src/index.ts'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
@@ -43,14 +40,8 @@ function connect(ctx: Context, server: string, tools: string[], defaultActive = 
 
 async function harness(adapter: MockAdapter, defaultActive: Record<string, boolean> = {}): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolRegistry)
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(AgentLoop, { agents: [] })
+  await mountAgentLoopTestDependencies(ctx)
+  await ctx.plugin(AgentLoop, {})
   await ctx.plugin(McpStatus)
   await ctx.plugin(McpSelection, { defaultActive })
   ctx.llm.registerAdapter(['mock'], adapter)
@@ -323,10 +314,13 @@ describe('enforcement', () => {
 })
 
 describe('the mcpServers projection', () => {
-  it('starts with no selection, takes the last logged one whole, and sends its state as the client view', () => {
+  it('starts with no selection, takes the last logged one whole, and sends its state as the client view', async () => {
     const { init, apply, wire } = mcpServersProjectionDefinition
     // Events as a real Session log records them.
-    const session = Session.create(SessionId('projection'), [])
+    const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createUnpublishedSession(ctx, { id: SessionId('projection') })
+    session.append('turn/start', { turn: 1 })
     session.append('mcp/servers', { active: ['alpha'] })
     session.append('mcp/servers', { active: [] })
     const logged = session.snapshotEvents()

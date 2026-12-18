@@ -3,8 +3,8 @@
  * description, each expandable to its description, its parameters, and what
  * happens when the model calls it.
  */
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useState } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import clsx from 'clsx'
 import { Button, Input, Modal, StateDot, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpToolInfo, McpToolMode, McpToolPolicy } from '@deepseek-ai/dsh-api-remotes/client'
@@ -56,6 +56,7 @@ interface ToolsProps {
 function ToolsBody(props: McpServersCardProps & ToolsProps): ReactNode {
   const { t, tools } = props
   const [filter, setFilter] = useState('')
+  const changeFilter = useCallback((event: ChangeEvent<HTMLInputElement>): void => { setFilter(event.target.value) }, [])
   if (tools.status === 'loading') return <div className={css.center} role="status"><StateDot state="ongoing" /></div>
   if (tools.status === 'failed') return <p className={css.body} role="alert">{t('toolsFailed')}</p>
   if (tools.tools.length === 0) return <p className={css.body}>{t('toolsEmpty')}</p>
@@ -67,7 +68,7 @@ function ToolsBody(props: McpServersCardProps & ToolsProps): ReactNode {
     <div className={css.form}>
       <p className={css.body}>{t('toolsIntro')}</p>
       {!props.writable && <p className={css.hint}>{t('toolsPolicyReadOnly')}</p>}
-      <Input aria-label={t('toolsFilter')} placeholder={t('toolsFilter')} value={filter} onChange={(event) => { setFilter(event.target.value) }} />
+      <Input aria-label={t('toolsFilter')} placeholder={t('toolsFilter')} value={filter} onChange={changeFilter} />
       {shown.length === 0
         ? <p className={css.body}>{t('toolsNoMatch')}</p>
         : <ul className={css.toolList}>{shown.map(tool => <ToolItem key={tool.name} {...props} tool={tool} />)}</ul>}

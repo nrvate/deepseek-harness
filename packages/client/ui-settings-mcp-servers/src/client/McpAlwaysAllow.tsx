@@ -4,7 +4,7 @@
  * the MCP policy store, so the server keeps its connection; the tools dialog on
  * the MCP servers page changes it back. Renders nothing for other tools.
  */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -34,8 +34,7 @@ const MCP_TOOL_PREFIX = 'mcp__'
 export function McpAlwaysAllow({ t, toolName, disabled, answer, allowTool }: McpAlwaysAllowProps): ReactNode {
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
-  if (!toolName.startsWith(MCP_TOOL_PREFIX)) return null
-  const allow = (): void => {
+  const allow = useCallback((): void => {
     setSaving(true)
     setFailed(false)
     void allowTool(toolName).then((saved) => {
@@ -46,7 +45,8 @@ export function McpAlwaysAllow({ t, toolName, disabled, answer, allowTool }: Mcp
         setFailed(true)
       }
     })
-  }
+  }, [allowTool, answer, toolName])
+  if (!toolName.startsWith(MCP_TOOL_PREFIX)) return null
   return (
     <Button
       variant="outline"

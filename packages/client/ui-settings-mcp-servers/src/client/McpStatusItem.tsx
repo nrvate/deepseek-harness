@@ -5,7 +5,7 @@
  * Session uses it. Renders nothing while the preference is off or no server is
  * configured.
  */
-import { useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -223,7 +223,9 @@ function Server(props: McpStatusItemProps & PanelProps & { server: McpTrayServer
   const name = server.serverName
   const problem = status === undefined ? undefined : problemOf(status)
   const selectable = choice?.options.includes(server) === true
-  const used = choice?.active.includes(server.serverName) === true
+  const used = choice?.active.includes(name) === true
+  const toggle = choice?.toggle
+  const toggleUse = useCallback((): void => { toggle?.(name) }, [toggle, name])
   return (
     <li className={css.server}>
       <div className={css.serverHead}>
@@ -235,7 +237,7 @@ function Server(props: McpStatusItemProps & PanelProps & { server: McpTrayServer
             label={t('trayUseServer', { name })}
             title={t('trayUseServer', { name })}
             checked={used}
-            onChange={() => { choice.toggle(server.serverName) }}
+            onChange={toggleUse}
           />
         )}
       </div>

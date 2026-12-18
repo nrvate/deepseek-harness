@@ -4,7 +4,7 @@
  * server is switched on or off for this Session. Renders nothing while the
  * Host offers no per-Session selection or no server is enabled.
  */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconChevronDownOutlineRegular, IconCordisPluginOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -44,6 +44,16 @@ export function McpServerSelect(props: McpServerSelectProps): ReactNode {
   useEffect(() => { load(sessionId) }, [load, sessionId])
   const { options, active, toggle } = useSessionServers(
     servers, selection?.active ?? null, names => selectServers(sessionId, names))
+  const choose = useCallback((id: string): void => {
+    // Choosing a server keeps the list open, so several can be switched in one visit.
+    if (id.startsWith(SERVER_ROW)) {
+      toggle(id.slice(SERVER_ROW.length))
+      return
+    }
+    setOpen(false)
+    openManager()
+  }, [toggle, openManager])
+  const close = useCallback((): void => { setOpen(false) }, [])
 
   if (selection === undefined || options.length === 0) return null
 
@@ -75,16 +85,8 @@ export function McpServerSelect(props: McpServerSelectProps): ReactNode {
       open={open}
       items={items}
       selectedIds={active.map(name => `${SERVER_ROW}${name}`)}
-      onSelect={(id) => {
-        // Choosing a server keeps the list open, so several can be switched in one visit.
-        if (id.startsWith(SERVER_ROW)) {
-          toggle(id.slice(SERVER_ROW.length))
-          return
-        }
-        setOpen(false)
-        openManager()
-      }}
-      onClose={() => { setOpen(false) }}
+      onSelect={choose}
+      onClose={close}
       side="top"
       portal
       anchor={

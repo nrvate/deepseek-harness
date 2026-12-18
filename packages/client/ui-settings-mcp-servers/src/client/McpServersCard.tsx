@@ -3,7 +3,7 @@
  * status, an enable switch, and test, edit, remove, and restore actions, plus
  * the dialogs those actions open.
  */
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Button, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -105,12 +105,19 @@ function ServerRow(props: McpServersCardProps & { state: McpServersState; row: M
   const problem = status === undefined ? undefined : problemOf(status)
   const source = SOURCE[row.source]
   const busy = state.pending !== null
+  const { name } = row
+  const showTools = useCallback((): void => { openTools(name) }, [openTools, name])
+  const reconnect = useCallback((): void => { restart(name) }, [restart, name])
+  const test = useCallback((): void => { probe(name) }, [probe, name])
+  const edit = useCallback((): void => { openEdit(name) }, [openEdit, name])
+  const remove = useCallback((): void => { askRemove(name) }, [askRemove, name])
+  const setEnabled = useCallback((enabled: boolean): void => { toggle(name, enabled) }, [toggle, name])
   return (
     <li className={css.row}>
       <StateDot state={view.dot} />
       <div className={css.rowBody}>
         <div className={css.rowTitle}>
-          <span className={css.name}>{row.name}</span>
+          <span className={css.name}>{name}</span>
           {entry !== undefined && <Tag>{t(entry.transport === 'stdio' ? 'transportStdio' : 'transportHttp')}</Tag>}
           <Tag tone={view.dot === 'error' ? 'danger' : view.dot === 'warning' ? 'warning' : 'outline'}>{view.text}</Tag>
           {source !== undefined && <Tag>{t(source)}</Tag>}
@@ -122,26 +129,26 @@ function ServerRow(props: McpServersCardProps & { state: McpServersState; row: M
       </div>
       <div className={css.actions}>
         {status?.state === 'connected' && status.toolCount > 0 && (
-          <Button variant="ghost" size="sm" onClick={() => { openTools(row.name) }}>{t('toolsButton', { count: status.toolCount })}</Button>
+          <Button variant="ghost" size="sm" onClick={showTools}>{t('toolsButton', { count: status.toolCount })}</Button>
         )}
         {status !== undefined && restartable(status) && (
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => { restart(row.name) }}>{t('reconnect')}</Button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={reconnect}>{t('reconnect')}</Button>
         )}
         {row.source !== 'removed' && (
-          <Button variant="ghost" size="sm" disabled={state.probe?.status === 'running'} onClick={() => { probe(row.name) }}>{t('probe')}</Button>
+          <Button variant="ghost" size="sm" disabled={state.probe?.status === 'running'} onClick={test}>{t('probe')}</Button>
         )}
         {entry !== undefined && state.writable && (
-          <Button variant="ghost" size="sm" onClick={() => { openEdit(row.name) }}>{t('edit')}</Button>
+          <Button variant="ghost" size="sm" onClick={edit}>{t('edit')}</Button>
         )}
         {(row.source === 'user' || row.source === 'overridden') && state.writable && (
-          <Button variant="ghost" size="sm" onClick={() => { askRemove(row.name) }}>{t(row.source === 'user' ? 'remove' : 'restore')}</Button>
+          <Button variant="ghost" size="sm" onClick={remove}>{t(row.source === 'user' ? 'remove' : 'restore')}</Button>
         )}
         {entry !== undefined && (
           <Switch
-            label={t('enableServer', { name: row.name })}
+            label={t('enableServer', { name })}
             checked={entry.enabled}
             disabled={!state.writable || busy}
-            onChange={(next) => { toggle(row.name, next) }}
+            onChange={setEnabled}
           />
         )}
       </div>

@@ -4,11 +4,12 @@
  * the removal or restoration confirmation. Each reads its state from the page
  * snapshot and writes only through the controller's actions.
  */
-import type { ReactNode } from 'react'
+import { useCallback } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import clsx from 'clsx'
 import { Button, Checkbox, Input, Modal, SegmentedControl, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { McpServersCardProps } from './McpServersCard.tsx'
-import type { EditorError, EditorState, McpServersState, ValueDraft, ValueMode } from './mcp-servers-controller.ts'
+import type { DraftField, EditorError, EditorState, McpServersState, ValueDraft, ValueMode } from './mcp-servers-controller.ts'
 import type { McpServersLocaleKey } from './locales.ts'
 import { TOOL_MODE_LABEL, TOOL_MODES } from './tool-modes.ts'
 import type { McpToolMode } from '@deepseek-ai/dsh-api-remotes/client'
@@ -57,11 +58,24 @@ function Field(props: { id: string; label: string; hint?: string; children: Reac
   )
 }
 
+/** The change handler that writes one text field of the draft. */
+function useFieldChange(
+  editField: McpServersCardProps['editField'], field: DraftField,
+): (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void {
+  return useCallback((event) => { editField(field, event.target.value) }, [editField, field])
+}
+
 function EditorDialog(props: McpServersCardProps & { editor: EditorState }): ReactNode {
   const { t, editor, closeEditor, save, editField, setTransport, setDefaultActive, setToolDefault } = props
   const { draft, saving, error } = editor
   const stdio = draft.transport === 'stdio'
   const complete = draft.serverName.trim() !== '' && (stdio ? draft.command.trim() !== '' : draft.url.trim() !== '')
+  const changeName = useFieldChange(editField, 'serverName')
+  const changeCommand = useFieldChange(editField, 'command')
+  const changeArgs = useFieldChange(editField, 'args')
+  const changeCwd = useFieldChange(editField, 'cwd')
+  const changeUrl = useFieldChange(editField, 'url')
+  const changeTimeout = useFieldChange(editField, 'timeoutMs')
   return (
     <Modal
       open={editor.confirm === null}
@@ -92,7 +106,7 @@ function EditorDialog(props: McpServersCardProps & { editor: EditorState }): Rea
             data-modal-autofocus
             disabled={draft.editing !== undefined}
             value={draft.serverName}
-            onChange={(event) => { editField('serverName', event.target.value) }}
+            onChange={changeName}
           />
         </Field>
         <SegmentedControl
@@ -109,7 +123,7 @@ function EditorDialog(props: McpServersCardProps & { editor: EditorState }): Rea
         {stdio ? (
           <>
             <Field id="mcp-server-command" label={t('command')}>
-              <Input id="mcp-server-command" value={draft.command} onChange={(event) => { editField('command', event.target.value) }} />
+              <Input id="mcp-server-command" value={draft.command} onChange={changeCommand} />
             </Field>
             <Field id="mcp-server-args" label={t('args')} hint={t('argsHint')}>
               <textarea
@@ -117,21 +131,21 @@ function EditorDialog(props: McpServersCardProps & { editor: EditorState }): Rea
                 className={css.textarea}
                 rows={3}
                 value={draft.args}
-                onChange={(event) => { editField('args', event.target.value) }}
+                onChange={changeArgs}
               />
             </Field>
             <Field id="mcp-server-cwd" label={t('cwd')} hint={t('cwdHint')}>
-              <Input id="mcp-server-cwd" value={draft.cwd} onChange={(event) => { editField('cwd', event.target.value) }} />
+              <Input id="mcp-server-cwd" value={draft.cwd} onChange={changeCwd} />
             </Field>
           </>
         ) : (
           <Field id="mcp-server-url" label={t('url')}>
-            <Input id="mcp-server-url" value={draft.url} onChange={(event) => { editField('url', event.target.value) }} />
+            <Input id="mcp-server-url" value={draft.url} onChange={changeUrl} />
           </Field>
         )}
         <ValueList {...props} />
         <Field id="mcp-server-timeout" label={t('timeout')} hint={t('timeoutHint')}>
-          <Input id="mcp-server-timeout" inputMode="numeric" value={draft.timeoutMs} onChange={(event) => { editField('timeoutMs', event.target.value) }} />
+          <Input id="mcp-server-timeout" inputMode="numeric" value={draft.timeoutMs} onChange={changeTimeout} />
         </Field>
         <Field id="mcp-server-tool-policy" label={t('toolPolicy')} hint={t('toolPolicyHint')}>
           <select
@@ -168,32 +182,44 @@ function ValueList(props: McpServersCardProps & { editor: EditorState }): ReactN
   )
 }
 
+/** The change handler that writes one text field of a value row. */
+function useValueChange(
+  editValue: McpServersCardProps['editValue'], uid: number, field: 'key' | 'text' | 'secret',
+): (event: ChangeEvent<HTMLInputElement>) => void {
+  return useCallback((event) => { editValue(uid, { [field]: event.target.value }) }, [editValue, uid, field])
+}
+
 function ValueRow(props: McpServersCardProps & { editor: EditorState; entry: ValueDraft }): ReactNode {
   const { t, editor, entry, editValue, removeValue } = props
   const hint = MODE_HINT[entry.mode]
   const modes: readonly ValueMode[] = editor.draft.transport === 'stdio' ? ['literal', 'credential'] : ['literal', 'credential', 'bearer']
   const stored = entry.mode === 'literal' ? undefined : editor.credentials[entry.text.trim()]
+  const { uid } = entry
+  const changeKey = useValueChange(editValue, uid, 'key')
+  const changeText = useValueChange(editValue, uid, 'text')
+  const changeSecret = useValueChange(editValue, uid, 'secret')
+  const remove = useCallback((): void => { removeValue(uid) }, [removeValue, uid])
   return (
     <div className={css.valueRow}>
       <Input
         aria-label={t('valueName')}
         value={entry.key}
-        onChange={(event) => { editValue(entry.uid, { key: event.target.value }) }}
+        onChange={changeKey}
       />
       <select
         className={css.select}
         aria-label={t('valueKind')}
         value={entry.mode}
-        onChange={(event) => { editValue(entry.uid, { mode: event.target.value as ValueMode }) }}
+        onChange={(event) => { editValue(uid, { mode: event.target.value as ValueMode }) }}
       >
         {modes.map(mode => <option key={mode} value={mode}>{t(MODE_LABEL[mode])}</option>)}
       </select>
       <Input
         aria-label={t(entry.mode === 'literal' ? 'valueText' : 'valueRef')}
         value={entry.text}
-        onChange={(event) => { editValue(entry.uid, { text: event.target.value }) }}
+        onChange={changeText}
       />
-      <Button variant="ghost" size="sm" onClick={() => { removeValue(entry.uid) }}>{t('removeValue')}</Button>
+      <Button variant="ghost" size="sm" onClick={remove}>{t('removeValue')}</Button>
       {entry.mode !== 'literal' && (
         <>
           <Input
@@ -202,7 +228,7 @@ function ValueRow(props: McpServersCardProps & { editor: EditorState; entry: Val
             aria-label={t('valueSecret')}
             placeholder={t(stored?.configured === true ? 'secretKeep' : 'secretEnter')}
             value={entry.secret}
-            onChange={(event) => { editValue(entry.uid, { secret: event.target.value }) }}
+            onChange={changeSecret}
           />
           {stored !== undefined && (
             <Tag tone={stored.configured ? 'outline' : 'warning'}>{t(stored.configured ? 'secretStored' : 'secretMissing')}</Tag>

@@ -42,7 +42,7 @@
       "path": "../../session/working-directory"
     },
     {
-      "path": "../../experimental/tool-exec-host"
+      "path": "../../experimental/exec-host-policy"
     }
   ]
 }

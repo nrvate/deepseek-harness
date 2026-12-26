@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Desktop and Web report interactions and Session compaction by default, regardless of DeepSeek sign-in. Both include available Host identity and environment fields. Desktop also generates native events.
+Product analytics is off by default. When `DSH_TELEMETRY_MODE` names `PRODUCT` and the `deepseek-account` row is enabled, Desktop and Web report interactions and Session compaction, regardless of DeepSeek sign-in. Both include available Host identity and environment fields. Desktop also generates native events.
 
 ## Table of Contents
 
@@ -21,7 +21,7 @@ Desktop and Web report interactions and Session compaction by default, regardles
 <a id="use-this-package"></a>
 ## Use this package
 
-Desktop and Web mount Analytics and its required Telemetry exporter. The `product-analytics` settings namespace owns the live `enabled` field, which defaults to `true`; configure it through the existing Cordis Config / settings mechanism. There is no user-facing control. On both platforms, a nonempty `DSH_TELEMETRY_DISABLED` at launch prevents both product services from mounting. Otherwise, `DSH_TELEMETRY_MODE` must include `PRODUCT`. The default is `FEEDBACK,PRODUCT` when unset or empty. Use `PRODUCT` alone to exclude Session uploads. Use `FEEDBACK` or its alias `FEEDBACK_ONLY` to allow only Session uploads on explicit feedback. Use `DISABLED` to stop both. Disabling collection at runtime starts no environment queries, reads no analytics identity and accepts no new events; the exporter remains mounted and may finish exporting records already queued. Session-feedback telemetry has its own policy.
+When selected, Desktop and Web mount Analytics and its required Telemetry exporter. The `product-analytics` settings namespace owns the live `enabled` field, which defaults to `true`; configure it through the existing Cordis Config / settings mechanism. There is no user-facing control. On both platforms, a nonempty `DSH_TELEMETRY_DISABLED` at launch prevents both product services from mounting. Otherwise, `DSH_TELEMETRY_MODE` must include `PRODUCT`. The default is `DISABLED` when unset or empty. Use `PRODUCT` alone to exclude Session uploads. Use `FEEDBACK` or its alias `FEEDBACK_ONLY` to allow only Session uploads on explicit feedback. Use `DISABLED` to stop both. Disabling collection at runtime starts no environment queries, reads no analytics identity and accepts no new events; the exporter remains mounted and may finish exporting records already queued. Session-feedback telemetry has its own policy.
 
 The renderer and Electron subscribe to the Host policy through the existing authenticated stream, including reconnection. Electron also reads the initial policy before native launch reporting. Welcome obtains the current policy over IPC. The Host checks its current volatile configuration again at event intake and after environment and identity lookup. `DSH_PRODUCT_ANALYTICS_OTLP_URL` overrides the export destination for isolated collectors. The [exporter](../../host/product-telemetry-otel/README.md) owns batching, retry, and shutdown delivery.
 

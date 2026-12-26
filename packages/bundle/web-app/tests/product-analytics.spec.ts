@@ -13,8 +13,8 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 afterEach(() => { vi.unstubAllEnvs() })
 
 it.each([
-  ['desktop', undefined, true, 'runtime-version', undefined], ['web', undefined, true, 'runtime-version', undefined],
-  ['desktop', '', true, 'runtime-version', ''], ['web', '', true, 'runtime-version', ''],
+  ['desktop', undefined, false, 'runtime-version', undefined], ['web', undefined, false, 'runtime-version', undefined],
+  ['desktop', '', false, 'runtime-version', ''], ['web', '', false, 'runtime-version', ''],
   ['desktop', undefined, true, 'runtime-version', 'PRODUCT'], ['web', undefined, true, 'runtime-version', 'PRODUCT'],
   ['desktop', undefined, true, 'runtime-version', 'FEEDBACK,PRODUCT'], ['web', undefined, true, 'runtime-version', 'PRODUCT,FEEDBACK'],
   ['desktop', undefined, false, 'runtime-version', 'FEEDBACK'], ['web', undefined, false, 'runtime-version', 'FEEDBACK'],

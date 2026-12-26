@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { PLATFORM_MODULES } from '@deepseek-ai/dsh-client-web/src/platform.ts'
 import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
 import { MODULES_PACKAGE } from '../src/assembly/modules.ts'
-import { WEB_PROFILE_BUNDLES, bundleRoster, webApp } from '../src/assembly/bundle-roster.ts'
+import { ACCOUNT_PAGES, WEB_PROFILE_BUNDLES, bundleRoster, webApp } from '../src/assembly/bundle-roster.ts'
 
 function profileScope(name: string) {
   const services: Record<string, object | undefined> = { profileContext: { name, runtimeVersion: 'test' } }
@@ -20,7 +20,11 @@ describe('webApp (the real web profile)', () => {
     const known = new Set([...names, ...PLATFORM_MODULES])
     const dangling = webApp.rows.flatMap(row => row.inject.filter(target => !known.has(target)).map(target => `${row.name} -> ${target}`))
     expect(dangling).toEqual([])
-    expect(bundleRoster(WEB_PROFILE_BUNDLES, undefined, profileScope('web')).rows).toEqual(webApp.rows)
+    expect(bundleRoster(WEB_PROFILE_BUNDLES, undefined, profileScope('web'), ACCOUNT_PAGES).rows).toEqual(webApp.rows)
+    const accountPages = ['@deepseek-ai/dsh-client-ui-settings-account', '@deepseek-ai/dsh-client-ui-account-notifications']
+    expect(names).toEqual(expect.arrayContaining(accountPages))
+    expect(bundleRoster(WEB_PROFILE_BUNDLES, undefined, profileScope('web')).rows.map(row => row.name))
+      .toEqual(names.filter(name => !accountPages.includes(name)))
     expect(names).not.toContain('@deepseek-ai/dsh-client-ui-sidebar-browser')
     expect(bundleRoster(WEB_PROFILE_BUNDLES, undefined, profileScope('desktop')).rows.map(row => row.name))
       .toContain('@deepseek-ai/dsh-client-ui-sidebar-browser')

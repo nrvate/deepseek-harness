@@ -317,8 +317,13 @@ export interface WebScaffold {
   close(): Promise<void>
 }
 
+/** DeepSeek account rows that the shipped bundles disable. */
+const ACCOUNT_ROWS = ['deepseek-account', 'llm-deepseek-account', 'ui-settings-account', 'ui-account-notifications']
+
 /** Options for {@link launchWebScaffold}. */
 export interface LaunchOptions {
+  /** Keep the DeepSeek account rows disabled as shipped; omitted enables them for the account and account-menu scenarios. */
+  shippedAccount?: true
   /** Override the developer-tools preference; omitted uses the shipped default. */
   developerTools?: boolean
   /** Enable the real Open In rows with deterministic launch-environment facts. */
@@ -602,10 +607,11 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   // drifting).
   const basePatches = loadOverlayPatches('web e2e scaffold', BASE_PATCH_PATH)
   const surfacePatches = bundlePatchPaths(WEB_BUNDLE_DIR, WEB_BUNDLE_PATCH).flatMap(file => loadOverlayPatches('web e2e scaffold', file))
-  const extraOverlayPatches = options.extraOverlayPath === undefined
-    ? []
-    : (typeof options.extraOverlayPath === 'string' ? [options.extraOverlayPath] : options.extraOverlayPath)
-      .flatMap(path => loadOverlayPatches('web e2e scaffold', path))
+  const extraOverlayPatches: PatchOptions[] = [
+    ...options.shippedAccount ? [] : ACCOUNT_ROWS.map(id => ({ id, disabled: false })),
+    ...(typeof options.extraOverlayPath === 'string' ? [options.extraOverlayPath] : options.extraOverlayPath ?? [])
+      .flatMap(path => loadOverlayPatches('web e2e scaffold', path)),
+  ]
   const composedRows = composeEntries([basePatches, surfacePatches, extraOverlayPatches])
   const webRuntimeConfig = composedRows.find(row => row.id === 'web-runtime')?.config as {
     surfaceContext?: boolean
@@ -842,6 +848,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         cwd: workspaceCwd, home: harnessHome,
         startedBundles: loadProfileDirectory('dsh', profileDir, INSTALL_ANCHOR).layers.map(layer => layer.packageName),
         overlayPaths: [overlayPath], telemetryDisabledEnv: undefined,
+        ...options.telemetryUrl === undefined ? {} : { telemetryModeEnv: 'FEEDBACK' },
       }
       // HMR gates file-driven reloads on application readiness, which the
       // launcher commits after boot; this direct harness is ready at once.

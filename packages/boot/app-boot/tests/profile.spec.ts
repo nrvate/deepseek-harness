@@ -218,7 +218,7 @@ it('keeps product telemetry disabled on Web and Desktop after explicit profile, 
     return composeEntries([patches]).map(row => row.disabled)
   }
   expect(disabled('web', '0')).toEqual([true, true, false])
-  expect(disabled('web', '')).toEqual([false, false, false])
+  expect(disabled('web', '')).toEqual([true, true, false])
   expect(disabled('desktop', '1')).toEqual([true, true, false])
   for (const name of ['desktop', 'web']) {
     expect(disabled(name, '', 'PRODUCT, FEEDBACK,PRODUCT')).toEqual([false, false, false])
@@ -265,7 +265,10 @@ it('composes current profile, home, and overlay files with telemetry precedence'
   const mode = { ...enabled, telemetryModeEnv: 'DISABLED' }
   expect(composeEntries([readProfilePatches('test', mode)])[0]).toMatchObject({ config: { mode: 'DISABLED' } })
   expect(composeEntries([readProfilePatches('test', { ...mode, telemetryDisabledEnv: '0' })])[0]).toMatchObject({ disabled: true })
-  expect(composeEntries([readProfilePatches('test', enabled)])[0]?.disabled).toBe(false)
+  expect(composeEntries([readProfilePatches('test', enabled)])[0]).toMatchObject({ disabled: false, config: { mode: 'DISABLED' } })
+  const feedback = composeEntries([readProfilePatches('test', { ...enabled, telemetryModeEnv: 'FEEDBACK' })])[0]
+  expect(feedback?.disabled).toBe(false)
+  expect(feedback?.config).toBeUndefined()
   writeFileSync(overlayPath, '- id: session-telemetry-otel\n  disabled: true\n')
   expect(composeEntries([readProfilePatches('test', enabled)])[0]?.disabled).toBe(true)
   rmSync(overlayPath)

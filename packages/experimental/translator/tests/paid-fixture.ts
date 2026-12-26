@@ -83,6 +83,12 @@ export interface RestartOptions {
   selection?: Selection
 }
 
+/** A deployment whose automatic auxiliary model tries DeepSeek Flash first. */
+const flashFirst = [
+  { provider: 'deepseek-account', model: 'deepseek-flash' },
+  { provider: 'deepseek-official', model: 'deepseek-flash' },
+]
+
 /** Boot actual native provider rows; cleanup is registered as soon as resources exist. */
 export async function paidFixture(cleanups: Array<() => Promise<void>>, options: FixtureOptions = {}) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-paid-translator-'))
@@ -151,7 +157,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
       : []
     return [
       { id: 'llm', name: '@deepseek-ai/dsh-llm' },
-      { id: 'auxiliary-model', name: '@deepseek-ai/dsh-auxiliary-model', config: { model: selection } },
+      { id: 'auxiliary-model', name: '@deepseek-ai/dsh-auxiliary-model', config: { model: selection, candidates: flashFirst } },
       { id: 'auxiliary-model-translation', name: '@deepseek-ai/dsh-auxiliary-model/slot', config: { model: 'auxiliary' } },
       { id: 'session', name: '@deepseek-ai/dsh-session-store' },
       { id: 'storage', name: '@deepseek-ai/dsh-session-persistence-jsonl', config: { root: storedRoot, compression: 'none' } },
@@ -217,7 +223,7 @@ export async function paidFixture(cleanups: Array<() => Promise<void>>, options:
     if (JSON.stringify(selection) === JSON.stringify(next)) return
     selection = next
     const entry = [...ctx.loader.entries()].find(value => value.options.id === 'auxiliary-model')!
-    await entry.update({ config: { model: selection } })
+    await entry.update({ config: { model: selection, candidates: flashFirst } })
   }
   async function selectTranslation(model: 'primary' | 'auxiliary' | Route, reasoningEffort?: string) {
     const entry = [...ctx.loader.entries()].find(value => value.options.id === 'auxiliary-model-translation')!

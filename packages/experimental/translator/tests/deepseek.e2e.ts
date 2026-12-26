@@ -28,7 +28,8 @@ it.skipIf(!enabled)('translates a small independent billed query with exact Flas
     const configPath = join(root, 'cordis.yml')
     await writeFile(configPath, JSON.stringify([
       { id: 'llm', name: '@deepseek-ai/dsh-llm' },
-      { id: 'auxiliary-model', name: '@deepseek-ai/dsh-auxiliary-model' },
+      { id: 'auxiliary-model', name: '@deepseek-ai/dsh-auxiliary-model',
+        config: { candidates: [{ provider: 'deepseek-official', model: 'deepseek-flash' }] } },
       { id: 'auxiliary-model-translation', name: '@deepseek-ai/dsh-auxiliary-model/slot',
         config: { model: { provider: 'deepseek-official', model: 'deepseek-flash' }, reasoningEffort: 'off' } },
       { id: 'sessions', name: '@deepseek-ai/dsh-session-store' },

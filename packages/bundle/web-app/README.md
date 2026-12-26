@@ -244,4 +244,4 @@ None.
 
 </details>
 
-The Web composition includes the account Remote controller and Account settings section.
+The Web composition carries the Account settings section and account notifications as disabled rows, which a deployment enables together with `deepseek-account`.

@@ -150,4 +150,4 @@ None.
 
 </details>
 
-The base composition mounts authorization and the platform account provider alongside credentials. The provider opens a callback listener only during an explicit login attempt.
+The base composition mounts authorization alongside credentials and carries the platform account provider as the disabled row `deepseek-account`. Once enabled, the provider opens a callback listener only during an explicit login attempt.

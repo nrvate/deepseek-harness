@@ -19,6 +19,9 @@ import { ClientRoster, type ClientRosterRow } from './roster.ts'
  */
 export const WEB_PROFILE_BUNDLES: readonly string[] = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
 
+/** Enables the DeepSeek account pages, which the bundles ship disabled and the packages' own specs assemble. */
+export const ACCOUNT_PAGES: readonly PatchOptions[] = ['ui-settings-account', 'ui-account-notifications'].map(id => ({ id, disabled: false }))
+
 interface PackageManifest {
   name?: unknown
   dsh?: { bundle?: { patch?: unknown }; client?: unknown }
@@ -35,6 +38,7 @@ interface BundleLayer {
  * @param bundles - bundle package names in application order.
  * @param anchor - file whose package resolution locates the bundles; default this package.
  * @param disabledContext - optional Loader evaluation scope for trusted `disabled` expressions.
+ * @param overrides - patches applied after the bundles, as a profile patch would be.
  * @returns the roster in composition order, one row per package.
  * @throws {Error} when a bundle, its patch file, or an enabled row's package does not resolve, when the patch list
  * is not a list or does not apply as written, or when a browser row has an unevaluated `disabled` expression.
@@ -43,9 +47,11 @@ export function bundleRoster(
   bundles: readonly string[],
   anchor: string = fileURLToPath(import.meta.url),
   disabledContext?: object,
+  overrides: readonly PatchOptions[] = [],
 ): ClientRoster {
   const layers = bundles.map(name => readLayer(name, anchor))
-  const entries = applyEntryPatches([], layers.flatMap(layer => layer.patches), (message: string, ...args: unknown[]) => {
+  const patches = [...layers.flatMap(layer => layer.patches), ...overrides]
+  const entries = applyEntryPatches([], patches, (message: string, ...args: unknown[]) => {
     throw new Error(`client-test-runtime: bundle patch ${describe(message, args)}`)
   }).data
   const anchors = layers.map(layer => layer.manifestPath)
@@ -154,4 +160,4 @@ const webProfileServices: Readonly<Record<string, object | undefined>> = { profi
 /** The `web` profile's browser roster, composed with its launch metadata and no business Host services. */
 export const webApp: ClientRoster = bundleRoster(WEB_PROFILE_BUNDLES, undefined, {
   get: (name: string) => webProfileServices[name],
-})
+}, ACCOUNT_PAGES)

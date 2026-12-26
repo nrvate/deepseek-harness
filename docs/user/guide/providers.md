@@ -48,7 +48,7 @@ If a saved default names a provider that was deleted, the composer displays **Se
 
 ### Auxiliary models
 
-Choose the shared default and effort under **Settings → Models → Auxiliary models**. In your profile’s `cordis.patch.yml`, set `config.model` and `config.reasoningEffort` on the `auxiliary-model` row. The default `automatic` checks DeepSeek Flash through your account, then your API key. Set `config.candidates` to change the ordered list of provider and model pairs. If none are listed by their providers, tasks use the primary model. DeepSeek can use a cached or bundled list if its remote catalog is unavailable. An adapter or request error stops the task.
+Choose the shared default and effort under **Settings → Models → Auxiliary models**. In your profile’s `cordis.patch.yml`, set `config.model` and `config.reasoningEffort` on the `auxiliary-model` row. The default `automatic` uses the primary model. Set `config.candidates` to an ordered list of provider and model pairs to try first. If none are listed by their providers, tasks use the primary model. DeepSeek can use a cached or bundled list if its remote catalog is unavailable. An adapter or request error stops the task.
 
 To override the model or reasoning effort for one task, open **Plugins** and select the enabled plugin’s **Settings** tab. Each task can use the auxiliary model, the primary model or a specific model. For titles based on the first message, open **Plugins → Session titles**. When **Conversation-following titles** is on, you can edit the same preference in that plugin’s settings.
 
@@ -56,7 +56,7 @@ In YAML, set `config.model` on its `auxiliary-model-<task>` row. Choose `primary
 
 An explicit task effort takes priority. If the selected model cannot use it, the request fails before dispatch. Without an override, session titles and translation use the lowest supported effort. Timeline and Auto review inherit the shared effort only when using the auxiliary model. An unsupported inherited level falls back to the adapter default with a warning.
 
-Session titles, Timeline reports and translation with **Selected model** use the auxiliary model by default. This can send content, including conversation history for Timeline, to another provider and incur charges there. Auto review uses the primary model by default. Changing its model changes which model decides whether tools may run with Full access.
+Session titles, Timeline reports and translation with **Selected model** use the auxiliary model by default, which follows the primary model. Choosing a model from another provider sends content there, including conversation history for Timeline, and can incur charges. Auto review uses the primary model by default. Changing its model changes which model decides whether tools may run with Full access.
 
 **Session log uploads.** A title request can go to DeepSeek even when you chat with a local or third-party model. If **Settings → General → Data management → Upload session log when using the official model API** is on (the default), eligible DeepSeek requests with a live session ID can include pending session events and environment details in addition to the task input. This applies to titles, Timeline reports and Auto review. Model translation sends no session ID. Turning off the switch stops the extra log upload. Each task still sends its own input to its selected provider.
 

@@ -20,11 +20,17 @@ class CatalogAdapter extends LlmAdapter {
   }
 }
 
-async function fixture(config: object = {}) {
+/** A deployment that opts into DeepSeek Flash for auxiliary tasks. */
+const flashFirst = [
+  { provider: 'deepseek-account', model: 'deepseek-flash' },
+  { provider: 'deepseek-official', model: 'deepseek-flash' },
+]
+
+async function fixture(config: object = {}, deployment: object = { candidates: flashFirst }) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(LlmRuntime)
-  const live = await liveConfig(ctx, AuxiliaryModel, config)
+  const live = await liveConfig(ctx, AuxiliaryModel, { ...deployment, ...config })
   function register(provider: string, models: readonly string[]) {
     const adapter = new CatalogAdapter(models)
     const release = ctx.llm.registerAdapter([provider], adapter)
@@ -45,6 +51,15 @@ const chat = { provider: 'chat-provider', model: 'chat-model' }
 const summaryTask = { ...task, settingsNs: 'auxiliary-model-summary' }
 
 describe('auxiliary model selection', () => {
+  it('keeps tasks on the primary model by default, without querying an available DeepSeek provider', async () => {
+    const { ctx, slot, register } = await fixture({}, {})
+    const listings = [register('deepseek-account', ['deepseek-flash']), register('deepseek-official', ['deepseek-flash'])]
+      .map(adapter => vi.spyOn(adapter, 'listModels'))
+    expect((await slot.resolve(chat)).route).toEqual(chat)
+    for (const listing of listings) expect(listing).not.toHaveBeenCalled()
+    expect(ctx.auxiliaryModel.previewAutomatic(new Map([['deepseek-official', [{ id: 'deepseek-flash' }]]]))).toBe('primary')
+  })
+
   it('prefers advertised account Flash regardless of provider registration order', async () => {
     const { slot, register } = await fixture()
     const official = register('deepseek-official', ['deepseek-flash'])
@@ -87,7 +102,7 @@ describe('auxiliary model selection', () => {
     const { slot, register, live } = await fixture({ model: chat })
     const read = vi.fn(async () => chat)
     expect((await slot.resolve(read)).route).toEqual(chat)
-    await live.replace({})
+    await live.replace({ candidates: flashFirst })
     expect(read).not.toHaveBeenCalled()
     expect((await slot.resolve(read)).route).toEqual(chat)
     register('deepseek-account', ['deepseek-flash'])
@@ -166,7 +181,7 @@ describe('auxiliary model selection', () => {
     })
     await entered.promise
     fallback.model = 'changed'
-    await live.replace({ model: { provider: chat.provider, model: 'next-model' } })
+    await live.replace({ candidates: flashFirst, model: { provider: chat.provider, model: 'next-model' } })
     release.resolve([])
     expect((await pending).route).toMatchObject({ provider: chat.provider, model: chat.model })
     expect((await slot.resolve()).route).toMatchObject({ provider: chat.provider, model: 'next-model' })

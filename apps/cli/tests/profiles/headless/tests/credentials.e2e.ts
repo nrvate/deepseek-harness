@@ -202,7 +202,7 @@ describe('headless credential policy', { retry: 0 }, () => {
           await writeFile(join(cwd, '.dsh', '.credentials.yaml'), document, { mode: 0o600 })
           if (empty) await writeFile(join(cwd, '.env'), `DEEPSEEK_API_KEY=${projectKey}\n`)
           if (restoring) await writeFile(join(cwd, 'auth.patch.json'), JSON.stringify(
-            ['credentials', 'authorization', 'deepseek-account'].map(id => ({ id, disabled: false })),
+            ['credentials', 'authorization', 'deepseek-account', 'llm-deepseek-account'].map(id => ({ id, disabled: false })),
           ))
         },
         inspect: async (cwd) => {
@@ -238,6 +238,7 @@ describe('headless credential policy', { retry: 0 }, () => {
         await writeFile(join(cwd, '.dsh', '.credentials.yaml'), credentials, { mode: 0o600 })
         await writeFile(join(cwd, 'auth.patch.json'), JSON.stringify([
           { id: 'agent-default-model', config: { provider, model } },
+          ...provider === 'deepseek-account' ? [{ id: 'llm-deepseek-account', disabled: false }] : [],
           ...provider === 'openai-codex' ? [{ id: 'llm-pi-ai', config: { providers: {
             [provider]: { models: [{ id: model, contextWindow: 32_768, maxTokens: 1024 }] },
           } } }] : [],

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Choose the shared default model and reasoning effort under **Settings → Models**. Set task overrides on the corresponding page in **Plugins**. Titles, translation and Timeline reports default to the shared auxiliary model. Auto review defaults to the primary model. Tasks cannot reference one another.
+Choose the shared default model and reasoning effort under **Settings → Models**. Set task overrides on the corresponding page in **Plugins**. Titles, translation and Timeline reports default to the shared auxiliary model, which follows the primary model until changed. Auto review defaults to the primary model. Tasks cannot reference one another.
 
 Auxiliary requests can send user content to a different provider and incur charges. Select **Use primary model** to keep a task with the current conversation’s provider. Bing and Google use their own translation services. These choices leave the primary model unchanged. See [auxiliary models and session log uploads](../../../docs/user/guide/providers.md#auxiliary-models).
 
@@ -47,7 +47,7 @@ The base bundle keeps a separate `auxiliary-model-<task>` preference row for eac
     model: { provider: deepseek-official, model: deepseek-flash }
 ```
 
-The shared `model` accepts `automatic` (the default) or a provider and model pair. Automatic checks the exact pairs in `candidates` in order. The example shows the default order. Only an absent provider or missing listing advances to the next candidate. If none match, the task uses the primary model. An adapter error or inference failure stops the operation. The DeepSeek adapter can use a cached or bundled catalog if its remote listing fails. A missing required primary model raises `AUXILIARY_MODEL_UNAVAILABLE`.
+The shared `model` accepts `automatic` (the default) or a provider and model pair. Automatic checks the exact pairs in `candidates` in order. `candidates` is empty by default, so automatic uses the primary model and no task sends content to another provider. The example opts into DeepSeek Flash. Only an absent provider or missing listing advances to the next candidate. If none match, the task uses the primary model. An adapter error or inference failure stops the operation. The DeepSeek adapter can use a cached or bundled catalog if its remote listing fails. A missing required primary model raises `AUXILIARY_MODEL_UNAVAILABLE`.
 
 An explicit task `reasoningEffort` applies to every model source. If unsupported, preparation fails with `UNSUPPORTED_REASONING_EFFORT` before dispatch. Without a task override, titles and translation use the lowest supported level and ignore the shared effort. Timeline and Auto review inherit the shared effort only when following the auxiliary model. An unsupported inherited level produces a warning and leaves the adapter default in effect.
 

@@ -29,7 +29,7 @@ export interface ProfileContext {
   readonly overlayPaths: readonly string[]
   /** Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out. */
   readonly telemetryDisabledEnv: string | undefined
-  /** Explicit DSH_TELEMETRY_MODE at launch, before Session defaults apply. */
+  /** Explicit DSH_TELEMETRY_MODE at launch; unset or empty disables both channels. */
   readonly telemetryModeEnv?: string | undefined
 }
 
@@ -70,7 +70,8 @@ export function readBundlePatches(binName: string, context: ProfileContext, init
 }
 
 function telemetrySelection(binName: string, raw: string | undefined, warn?: (message: string) => void) {
-  const mode = raw || 'FEEDBACK,PRODUCT'
+  // Both channels are opt-in: nothing leaves the Host until the launch environment names one.
+  const mode = raw || 'DISABLED'
   if (mode === 'DISABLED') return { feedback: false, product: false }
   if (mode === 'FEEDBACK_ONLY') return { feedback: true, product: false }
   const channels = new Set(mode.split(',').map(channel => channel.trim()))

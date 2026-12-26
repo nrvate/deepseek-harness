@@ -4127,7 +4127,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'readonly telemetryModeEnv?: string | undefined',
-        description: 'Explicit DSH_TELEMETRY_MODE at launch, before Session defaults apply.',
+        description: 'Explicit DSH_TELEMETRY_MODE at launch; unset or empty disables both channels.',
         parameters: [],
       },
     ],

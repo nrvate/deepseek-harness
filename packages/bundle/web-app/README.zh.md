@@ -244,4 +244,4 @@ preset 提供一条目录项。没有其他 skill 的会话还会收到目录的
 
 </details>
 
-Web 组合包含账号 Remote 控制器和账号设置页面。
+Web 组合以停用行提供账号设置页面和账号通知，部署时与 `deepseek-account` 一起启用。

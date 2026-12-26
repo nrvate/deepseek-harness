@@ -38,7 +38,10 @@ export interface Config {
   model: Volatile<Route | 'automatic'>
   /** Preferred level for tasks that inherit the shared model's effort. */
   reasoningEffort: Volatile<string | undefined>
-  /** Deployment order for Automatic. Missing entries allow the next candidate. */
+  /**
+   * Deployment order for Automatic. Missing entries allow the next candidate. Empty by default, so Automatic keeps
+   * auxiliary requests on the caller's primary model.
+   */
   candidates: readonly Route[]
 }
 
@@ -97,10 +100,7 @@ export class AuxiliaryModel extends Service {
   static Config = z.object({
     model: z.union(['automatic', exact]).default('automatic').volatile(),
     reasoningEffort: reasoningEffort.volatile(),
-    candidates: z.array(exact).default([
-      { provider: 'deepseek-account', model: 'deepseek-flash' },
-      { provider: 'deepseek-official', model: 'deepseek-flash' },
-    ]),
+    candidates: z.array(exact).default([]),
   })
 
   private readonly preferences = new Map<string, () => AuxiliaryTaskPreference>()

@@ -14,7 +14,10 @@ These are the behavior changes a reader meets without configuring anything. Each
 | Credential stores under a confined command | readable | refused as protected paths | [sandbox-policy](packages/sandbox/sandbox-policy/README.md) |
 | stdio MCP server environment | the harness environment minus credential-shaped names | an allow-list, plus the server's own `env` | [mcp-client](packages/mcp/mcp-client/README.md#stdio-environment) |
 | Session-log upload | on | off until `enabled: true` | [session-log-deepseek](packages/session/session-log-deepseek/README.md) |
+| DeepSeek account sign-in | mounted: account model route, menu, notifications, onboarding | not mounted | [base bundle](packages/bundle/base/README.md) |
+| Telemetry: product analytics and Session upload on feedback | both on | both off until `DSH_TELEMETRY_MODE` names a channel | [app-boot](packages/boot/app-boot/README.md) |
 | Desktop remote configuration | requested about every 20 minutes with identity headers | not composed, no request | [remote-config](packages/boot/remote-config/README.md) |
+| Session titles, translation, and Timeline reports | DeepSeek Flash when a DeepSeek account or key exists | the conversation's own model | [auxiliary-model](packages/llm/auxiliary-model/README.md) |
 | Provider credential onboarding | on | off unless a deployment asks | [ui-settings-models](packages/client/ui-settings-models/README.md) |
 | MCP servers a Session uses | every configured server | the ones it selected | [mcp-selection](packages/mcp/mcp-selection/README.md) |
 | Per-model reasoning default | the route's level | the model's own `defaultReasoningEffort` | [llm-pi-ai](packages/llm/llm-pi-ai/README.md) |
@@ -103,6 +106,18 @@ Three enforcement points consume it. bwrap hides each existing protected path af
 ### Remote configuration: `remote-config`
 
 Upstream's Desktop Host bundle inserts `remote-config` ([README](packages/boot/remote-config/README.md)), which requests `https://harness.deepseek.com/api/v0/config` about every 20 minutes and sends the Harness-home UUID and, when signed in, a SHA-256 digest of the account profile ID. Here the bundle's patch is empty and the Desktop Host does not depend on the package, so no shipped profile mounts it and the Desktop app does not bundle it. The package stays in the tree unmounted, which keeps upstream merges to it free of conflicts; nothing reads `ctx.remoteConfig`.
+
+### DeepSeek account: `deepseek-account`
+
+The bundles keep the rows `deepseek-account`, `llm-deepseek-account`, `ui-settings-account`, and `ui-account-notifications` with `disabled: true`. No service holds a sign-in, so a stored account grant is never read, the `deepseek-account` model route does not exist, no login changes the default model, web search and the DeepSeek adapters authenticate with the API key only, and Settings opens from the plain sidebar button. Code that tests for the account route stays as upstream wrote it and never matches. The Desktop welcome page offers the API key only, and its account stream stops at the Host's `gateway/service-unavailable` answer instead of reconnecting. `disabled: false` on the four rows restores sign-in; browser scenarios do that through the Web scaffold unless they set `shippedAccount`.
+
+### Telemetry: `DSH_TELEMETRY_MODE`
+
+Upstream mounts `product-analytics` and its exporter on Web and Desktop and posts interaction events, Session and message IDs, model and plugin names, and a hardware and OS snapshot to `https://dsh-otel-collector.deepseeksvc.com/v1/logs`. `session-telemetry-otel` posts a Session log there when a person submits feedback. Here an unset `DSH_TELEMETRY_MODE` means `DISABLED` instead of `FEEDBACK,PRODUCT`, so neither analytics row mounts and feedback stays in the local Session log. `FEEDBACK` or `PRODUCT` in the launch environment turns that channel on; analytics also needs the `deepseek-account` row. A profile patch cannot turn either on.
+
+### Auxiliary requests: `auxiliary-model`
+
+`auxiliary-model` ([README](packages/llm/auxiliary-model/README.md)) picks the model for session titles, translation, and Timeline reports. Upstream's `candidates` default lists DeepSeek Flash through the signed-in account and then the API key, so a conversation held with another provider sends its opening message to DeepSeek for a title. Here `candidates` defaults to an empty list: Automatic uses the conversation's primary model and queries no other provider. A deployment opts back in by setting `candidates`, or a person picks a model under **Settings → Models** or on a task's plugin page.
 
 ## Models and provider settings
 

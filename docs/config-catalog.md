@@ -488,7 +488,10 @@ export interface Config {
   model: Volatile<Route | 'automatic'>
   /** Preferred level for tasks that inherit the shared model's effort. */
   reasoningEffort: Volatile<string | undefined>
-  /** Deployment order for Automatic. Missing entries allow the next candidate. */
+  /**
+   * Deployment order for Automatic. Missing entries allow the next candidate. Empty by default, so Automatic keeps
+   * auxiliary requests on the caller's primary model.
+   */
   candidates: readonly Route[]
 }
 

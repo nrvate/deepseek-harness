@@ -323,7 +323,7 @@ const archive = async (): Promise<Uint8Array> =>
           prepare = contribution.prepare
         },
       },
-    }, {})
+    }, { enabled: true })
 
     if (prepare === undefined) throw new Error('packed plugin inventory did not register its request contribution')
     const prepared = await prepare({ body: {}, signal: new AbortController().signal })

@@ -98,6 +98,7 @@ async function loadComposition(
     ...options.exclusionFirst === false ? ["- name: '@test/upload-exclusion'"] : [],
     '- id: plugin-package-inventory-deepseek',
     "  name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'",
+    '  config: { enabled: true }',
     ...options.withDynamic
       ? [
         '- id: credentials',

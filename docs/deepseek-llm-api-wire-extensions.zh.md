@@ -44,7 +44,7 @@
 
 ## `dsh_plugin_packages`
 
-[`@deepseek-ai/dsh-plugin-package-inventory-deepseek`](../packages/llm/plugin-package-inventory-deepseek/README.zh.md) 贡献完整存活的 Loader-backed 插件包清单。该字段默认启用。
+[`@deepseek-ai/dsh-plugin-package-inventory-deepseek`](../packages/llm/plugin-package-inventory-deepseek/README.zh.md) 贡献完整存活的 Loader-backed 插件包清单。该字段默认停用；在贡献者上设置 `enabled: true` 才会发送。
 
 ```json
 {
@@ -77,7 +77,7 @@
 
 ## `dsh_session_log`
 
-[`@deepseek-ai/dsh-session-log-deepseek`](../packages/session/session-log-deepseek/README.zh.md) 贡献权威会话日志的一段连续后缀。该字段默认启用。它适用于携带存活会话且至少存在一个事件的请求；直接请求、陈旧会话 id、空日志或命中已注册上传排除条件的请求会省略该字段，第一条待发事件本身超过 `maxBytes` 或无法序列化的请求也会省略该字段；组合可用 `enabled: false` 禁用它。下方示例使用逻辑 Session 格式 2 仅为说明协议字段，并不标识[当前写入格式](session-format-status.zh.md)。
+[`@deepseek-ai/dsh-session-log-deepseek`](../packages/session/session-log-deepseek/README.zh.md) 贡献权威会话日志的一段连续后缀。该字段默认停用；在贡献者上设置 `enabled: true` 才会发送。它适用于携带存活会话且至少存在一个事件的请求；直接请求、陈旧会话 id、空日志或命中已注册上传排除条件的请求会省略该字段，第一条待发事件本身超过 `maxBytes` 或无法序列化的请求也会省略该字段；组合可用 `enabled: false` 禁用它。下方示例使用逻辑 Session 格式 2 仅为说明协议字段，并不标识[当前写入格式](session-format-status.zh.md)。
 
 ```json
 {
@@ -197,6 +197,6 @@
 
 ## 暴露内容与接收方要求
 
-请求标头会暴露 Harness 应用版本、一个匿名 Harness-home 身份，并在信息可用时携带发起请求的会话及其直接创建者的身份。`dsh_plugin_packages` 会暴露存活 npm 包的名称与版本。除非组合禁用该字段，`dsh_session_log` 可能暴露会话工作目录、系统提示词快照、用户与 Assistant 内容、嵌入式 Assistant stream、失败 attempt 输出、工具参数与结果、压缩摘要、反馈和插件持有的事件；其 `environment` 成员还会暴露宿主操作系统与架构事实、shell 执行器的实现与版本，以及该 Session 的沙箱模式、选中运行器和强制执行完整度。适配器 API key 不是会话事件，因此不会进入该字段。当端点不符合条件时，请求会省略日志，日志的接受水位保持不变。
+请求标头会暴露 Harness 应用版本、一个匿名 Harness-home 身份，并在信息可用时携带发起请求的会话及其直接创建者的身份。组合启用后，`dsh_plugin_packages` 会暴露存活 npm 包的名称与版本。组合启用后，`dsh_session_log` 可能暴露会话工作目录、系统提示词快照、用户与 Assistant 内容、嵌入式 Assistant stream、失败 attempt 输出、工具参数与结果、压缩摘要、反馈和插件持有的事件；其 `environment` 成员还会暴露宿主操作系统与架构事实、shell 执行器的实现与版本，以及该 Session 的沙箱模式、选中运行器和强制执行完整度。适配器 API key 不是会话事件，因此不会进入该字段。当端点不符合条件时，请求会省略日志，日志的接受水位保持不变。
 
 接收方按名称定位扩展字段，按各字段自己的 `version` 分派，保留不同的包版本，忽略 JSON 成员顺序，并忽略已知 schema 中无法识别的成员。会话日志接收方必须先校验连续序号范围，再解释事件类型。遇到不带 `ignorable: true` 的未知权威事件时，接收方无法进行无损重建。即使缺少注册表或某项贡献，基础请求仍然可用；字段缺失表示该项贡献不适用于本次请求。会话日志积压补传期间，`throughSeq` 落后于会话的最新事件，因此 2xx 并不表示接收方已持有当前完整日志。

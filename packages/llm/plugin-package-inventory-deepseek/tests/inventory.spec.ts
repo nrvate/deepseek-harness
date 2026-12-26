@@ -41,7 +41,7 @@ async function packagePlugin(
 }
 
 async function harness(
-  enabled?: boolean, packageService = false,
+  config: PluginInventory.Config | undefined = { enabled: true }, packageService = false,
 ): Promise<{ ctx: Context; root: string; disposeInventory: () => Promise<void> }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-plugin-packages-'))
   roots.push(root)
@@ -56,22 +56,20 @@ async function harness(
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(AgentPresets, { default: 'fixture' })
   await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-  const inventory = enabled === undefined
-    ? ctx.plugin(PluginInventory)
-    : ctx.plugin(PluginInventory, { enabled })
+  const inventory = ctx.plugin(PluginInventory, config)
   await inventory
   return { ctx, root, disposeInventory: () => inventory.dispose() }
 }
 
 describe('DeepSeek plugin package inventory', () => {
-  it('contributes by default and can be explicitly disabled', async () => {
-    const defaultHarness = await harness()
-    const defaultFields = await defaultHarness.ctx.deepseekLlmApiExtensions.prepare({
+  it('contributes only when enabled', async () => {
+    const enabledHarness = await harness()
+    const defaultFields = await enabledHarness.ctx.deepseekLlmApiExtensions.prepare({
       body: { messages: [] }, ...endpoint,
     })
     expect(defaultFields.fields).toHaveProperty('dsh_plugin_packages')
 
-    const disabledHarness = await harness(false)
+    const disabledHarness = await harness({})
     const disabledFields = await disabledHarness.ctx.deepseekLlmApiExtensions.prepare({
       body: { messages: [] }, ...endpoint,
     })
@@ -268,7 +266,7 @@ describe('DeepSeek plugin package inventory', () => {
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
-    await ctx.plugin(PluginInventory)
+    await ctx.plugin(PluginInventory, { enabled: true })
     ctx.loader.builtins.noop = () => {}
     await ctx.loader.create({ name: 'cordis:noop' })
     const prepared = await ctx.deepseekLlmApiExtensions.prepare({ body: { messages: [] }, ...endpoint })

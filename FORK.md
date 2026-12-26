@@ -13,6 +13,7 @@ These are the behavior changes a reader meets without configuring anything. Each
 | Credentials in a tool result | pass through | `[redacted: <name>]` | [secret-redaction](packages/guard/secret-redaction/README.md) |
 | Credential stores under a confined command | readable | refused as protected paths | [sandbox-policy](packages/sandbox/sandbox-policy/README.md) |
 | stdio MCP server environment | the harness environment minus credential-shaped names | an allow-list, plus the server's own `env` | [mcp-client](packages/mcp/mcp-client/README.md#stdio-environment) |
+| Plugin package list on DeepSeek requests | on | off until `enabled: true` | [plugin-package-inventory-deepseek](packages/llm/plugin-package-inventory-deepseek/README.md) |
 | Session-log upload | on | off until `enabled: true` | [session-log-deepseek](packages/session/session-log-deepseek/README.md) |
 | DeepSeek account sign-in | mounted: account model route, menu, notifications, onboarding | not mounted | [base bundle](packages/bundle/base/README.md) |
 | Telemetry: product analytics and Session upload on feedback | both on | both off until `DSH_TELEMETRY_MODE` names a channel | [app-boot](packages/boot/app-boot/README.md) |
@@ -98,6 +99,10 @@ Its stated limits matter as much as its coverage: a credential with no credentia
 `sandbox-policy` ([README](packages/sandbox/sandbox-policy/README.md)) gained `protectedPaths`, a list of paths no confined execution and no sandboxed filesystem operation may read or write. The default list is `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.azure`, `~/.config/gcloud`, `~/.kube`, `~/.docker/config.json`, `~/.netrc`, `~/.npmrc`, `~/.pypirc`, `~/.git-credentials`, `~/.config/gh/hosts.yml`, `$DSH_HOME/.credentials.yaml`, and `$DSH_HOME/.env`. Entries are absolute or start with `~/` or `$DSH_HOME/`; an empty list protects nothing.
 
 Three enforcement points consume it. bwrap hides each existing protected path after every other mount, a directory behind an empty tmpfs and a file behind `/dev/null`, and a missing path is skipped because there is nothing to hide and bwrap cannot mount over it. The Seatbelt profile appends a `deny file-read* file-write*` rule after every grant, in both the configured and the canonical spelling (`/var` is `/private/var`), because later SBPL rules win. `fs-sandbox` refuses a protected target in `resolve()` with `FS_PERMISSION_DENIED` in every mode, so no read, listing, or mutation starts and no escalation lifts it. On the Landlock rung a protected path under the readable root stays readable, because Landlock expresses grants rather than denials.
+
+### Plugin package list: `plugin-package-inventory-deepseek`
+
+`plugin-package-inventory-deepseek` ([README](packages/llm/plugin-package-inventory-deepseek/README.md)) adds the name and version of every active plugin package to each official DeepSeek request. `enabled` defaults to `false` here, so the `dsh_plugin_packages` field is absent in every shipped profile until a deployment sets it.
 
 ### Session-log upload: `session-log-deepseek`
 

@@ -87,7 +87,7 @@ describe('ui-settings-mcp-servers apply', () => {
 
   it('declares the services it uses', () => {
     expect(inject).toEqual([
-      'slots', 'locale', 'remote', 'remote.mcpServers', 'remote.mcpManager', 'remote.settings', 'remote.credentials', 'configForms', 'layout',
+      'slots', 'locale', 'remote', 'remote:mcpServers', 'remote:mcpManager', 'remote:settings', 'remote:credentials', 'configForms', 'layout',
     ])
   })
 

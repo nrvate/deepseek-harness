@@ -59,7 +59,7 @@ export const NS = 'settings.mcpServers'
 
 /** Required services (cordis fiber inject). */
 export const inject = [
-  'slots', 'locale', 'remote', 'remote.mcpServers', 'remote.mcpManager', 'remote.settings', 'remote.credentials', 'configForms', 'layout',
+  'slots', 'locale', 'remote', 'remote:mcpServers', 'remote:mcpManager', 'remote:settings', 'remote:credentials', 'configForms', 'layout',
 ]
 
 /** Settings namespaces whose changes the page re-reads. */

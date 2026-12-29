@@ -13,8 +13,8 @@ import { PasswordSection } from '../src/client/PasswordSection.tsx'
 
 afterEach(cleanup)
 
-const off: PasswordLoginStatus = { username: null, currentPasswordRequired: false, minLength: 12 }
-const on: PasswordLoginStatus = { username: 'n', currentPasswordRequired: true, minLength: 12 }
+const off: PasswordLoginStatus = { username: null, currentPasswordRequired: false, minLength: 6 }
+const on: PasswordLoginStatus = { username: 'n', currentPasswordRequired: true, minLength: 6 }
 const ok = <T,>(value: T): RemoteResult<T> => ({ ok: true, value })
 const changed: PasswordChangeResult = { status: 'changed', otherLogins: 'signed-out' }
 

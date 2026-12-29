@@ -25,7 +25,7 @@
   - textbox "用户名"
   - text: 新密码
   - textbox "新密码"
-  - paragraph: 至少 12 个字符
+  - paragraph: 至少 6 个字符
   - text: 再次输入新密码
   - textbox "再次输入新密码"
   - button "开启" [disabled]

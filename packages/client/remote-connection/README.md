@@ -70,7 +70,7 @@ Configure the policy under this plugin’s `password` field:
 
 | Field | Default | Meaning |
 |---|---:|---|
-| `password.minLength` | 12 | Fewest characters accepted for a new password; from 8 to 128 |
+| `password.minLength` | 6 | Fewest characters accepted for a new password; from 6 to 128 |
 | `password.freeAttempts` | 5 | Consecutive failures accepted before attempts are delayed |
 | `password.retryBaseMs` | 1000 | First delay, doubled by each later failure |
 | `password.retryMaxMs` | 60000 | Longest delay; must be at least the first delay |

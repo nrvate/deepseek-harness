@@ -93,7 +93,7 @@ export default class RemoteConnection extends TypertRemoteService {
       retryMaxDelayMs: z.natural().min(1).max(2_147_483_647).default(10_000),
     }),
     password: z.object({
-      minLength: z.natural().min(8).max(MAX_PASSWORD_LENGTH).default(12),
+      minLength: z.natural().min(6).max(MAX_PASSWORD_LENGTH).default(6),
       freeAttempts: z.natural().min(1).default(5),
       retryBaseMs: z.natural().min(1).max(2_147_483_647).default(1_000),
       retryMaxMs: z.natural().min(1).max(2_147_483_647).default(60_000),

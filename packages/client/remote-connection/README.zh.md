@@ -72,7 +72,7 @@ Remote 在凭据记录 `client-remote-connection/password` 中保存用户名、
 
 | 字段 | 默认值 | 含义 |
 |---|---:|---|
-| `password.minLength` | 12 | 新密码的最少字符数，范围为 8 到 128 |
+| `password.minLength` | 6 | 新密码的最少字符数，范围为 6 到 128 |
 | `password.freeAttempts` | 5 | 开始延迟前允许的连续失败次数 |
 | `password.retryBaseMs` | 1000 | 首次延迟，此后每次失败加倍 |
 | `password.retryMaxMs` | 60000 | 最长延迟，不得小于首次延迟 |

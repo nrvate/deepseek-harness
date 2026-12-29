@@ -24,7 +24,7 @@ type StoredPassword = z.infer<typeof storedPassword>
 
 /** Validated password policy and attempt limits. */
 export interface PasswordConfig {
-  /** Fewest characters accepted for a new password. Default: 12. */
+  /** Fewest characters accepted for a new password. Default: 6. */
   minLength: number
   /** Consecutive failures accepted before attempts are delayed. Default: 5. */
   freeAttempts: number

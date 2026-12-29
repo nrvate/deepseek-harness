@@ -78,7 +78,7 @@ it('offers password sign-in only after an owner sets one and stores no plaintext
   const signal = new AbortController().signal
   expect((await send('/')).body).not.toContain('id="password-form"')
   expect((await login('n', PASSWORD)).status).toBe(401)
-  expect(await owner.passwordLogin(signal)).toEqual({ username: null, currentPasswordRequired: false, minLength: 12 })
+  expect(await owner.passwordLogin(signal)).toEqual({ username: null, currentPasswordRequired: false, minLength: 6 })
 
   expect(await owner.setPassword('n', PASSWORD, null)).toEqual({ status: 'changed', otherLogins: 'signed-out' })
   expect(JSON.stringify(await ctx.credentials.readRecord(RECORD))).not.toContain(PASSWORD)
@@ -192,11 +192,17 @@ it('turns password sign-in off', async () => {
 
 it.each([
   ['', PASSWORD, 'username'], [' n', PASSWORD, 'username'], ['n\n', PASSWORD, 'username'], ['n'.repeat(65), PASSWORD, 'username'],
-  ['n', 'too short', 'password'], ['n', 'x'.repeat(129), 'password'], ['n', 'has a control\u0000 character', 'password'],
+  ['n', '12345', 'password'], ['n', 'x'.repeat(129), 'password'], ['n', 'has a control\u0000 character', 'password'],
 ])('refuses username %j with password %j', async (username, password, reason) => {
   const { ctx, owner } = await mounted()
   expect(await owner.setPassword(username, password, null)).toEqual({ status: 'refused', reason })
   expect(await ctx.credentials.readRecord(RECORD)).toBeUndefined()
+})
+
+it('accepts a password of exactly the minimum length', async () => {
+  const { login, owner } = await mounted()
+  expect(await owner.setPassword('n', 'abc123', null)).toMatchObject({ status: 'changed' })
+  expect((await login('n', 'abc123')).status).toBe(200)
 })
 
 it('refuses password management to a caller that is not an owner', async () => {

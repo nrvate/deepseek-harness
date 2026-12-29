@@ -38,6 +38,12 @@ export interface RemoteCredentials {
   identify(fingerprint: string, deviceId: DeviceId): void
   ownsDevice(deviceId: DeviceId): boolean
   revokeDevice(deviceId: DeviceId): Promise<DeviceRevokeResult>
+  /**
+   * Revoke every recorded login on all listeners sharing this signing key.
+   * @param keep - fingerprint of the login that stays signed in, or undefined to keep none.
+   * @returns whether all revoked transports were confirmed closed.
+   */
+  revokeOthers(keep: string | undefined): Promise<DeviceRevokeResult>
   close(): Promise<void>
 }
 
@@ -188,13 +194,12 @@ export async function openRemoteCredentials(
     for (const pending of revocations.values()) if (pending === deviceId) return true
     return false
   }
-  async function revoke(deviceId: DeviceId): Promise<DeviceRevokeResult> {
-    const scope = directory()
+  async function revoke(selects: (id: string, row: Binding) => boolean): Promise<DeviceRevokeResult> {
     const closing: string[] = []
     await edit((state) => {
       // Include bindings whose advisory writes are still in flight and expired Cookies with live transports.
       for (const [id, row] of bindings(state)) {
-        if (row.directory !== scope || row.deviceId !== deviceId || !canRevoke(id, row)) continue
+        if (!selects(id, row) || !canRevoke(id, row)) continue
         state.cookies[id] = { ...row, expiresAt: Math.max(row.expiresAt, state.cookies[id]?.expiresAt ?? 0), revoked: true }
         closing.push(id)
       }
@@ -275,9 +280,14 @@ export async function openRemoteCredentials(
     },
     async revokeDevice(deviceId) {
       requireAvailable()
-      const operation = revoke(deviceId)
+      const scope = directory()
+      const operation = revoke((_id, row) => row.directory === scope && row.deviceId === deviceId)
       revocations.set(operation, deviceId)
       try { return await operation } finally { revocations.delete(operation) }
+    },
+    async revokeOthers(keep) {
+      requireAvailable()
+      return revoke(id => id !== keep)
     },
     close,
   }

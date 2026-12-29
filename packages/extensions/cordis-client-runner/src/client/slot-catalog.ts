@@ -6269,6 +6269,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'settings.section\' (client-remote-connection), so it exists while that entry is mounted',
     occupants: [
       'client-remote-connection DeviceSection id \'devices\'',
+      'client-remote-connection PasswordSection id \'password\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.remoteConnection.extensions\', () => ctx.slots.register(\n      { name: \'settings.remoteConnection.extensions\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',

@@ -94,7 +94,7 @@ const pairingExtensionPlugin = {
   },
 }
 
-async function bench(call: ConnectionHandle['rpc']['call'], beforeMount?: (ctx: Context) => Promise<void>, allowed: boolean | ((action: string) => boolean) = true) {
+async function bench(call: ConnectionHandle['rpc']['call'], beforeMount?: (ctx: Context) => Promise<void>, allowed: boolean | ((action: string) => boolean) = action => action !== 'remoteConnection/setPassword') {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(TypertRegistry).await()

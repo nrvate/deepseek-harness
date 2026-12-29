@@ -4315,6 +4315,24 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'id', description: 'request selected after comparing its code with the applicant\'s screen.' }, { name: 'decision', description: 'allow or deny full owner access for the requesting browser.' }, { name: 'signal', description: 'current Remote call\'s cancellation before the decision commits.' }],
         returns: 'committed decision, or unavailable after cancellation, expiry, or collection.',
       },
+      {
+        signature: '@Remote async passwordLogin(signal: AbortSignal): Promise<PasswordLoginStatus>',
+        description: 'Read whether password sign-in is configured, without its hash.',
+        parameters: [{ name: 'signal', description: 'current Remote call\'s cancellation.' }],
+        returns: 'the username, password policy, and whether this login must confirm the current password.',
+      },
+      {
+        signature: '@Remote async setPassword(username: string, password: string, currentPassword: string | null): Promise<PasswordChangeResult>',
+        description: 'Set the username and password and sign out every other QR, pairing, and password login. A login from the launch token can replace a forgotten password without the current one.',
+        parameters: [{ name: 'username', description: 'sign-in name without surrounding whitespace.' }, { name: 'password', description: 'new password; only its salted hash is stored.' }, { name: 'currentPassword', description: 'current password, or null when the status does not require it.' }],
+        returns: 'the committed change, or the refusal that left the stored password unchanged.',
+      },
+      {
+        signature: '@Remote async removePassword(currentPassword: string | null): Promise<PasswordChangeResult>',
+        description: 'Turn password sign-in off and sign out every other QR, pairing, and password login.',
+        parameters: [{ name: 'currentPassword', description: 'current password, or null when the status does not require it.' }],
+        returns: 'the committed change, or the refusal that left the stored password unchanged.',
+      },
     ],
   },
   {
@@ -11501,6 +11519,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PaneOpenResult',
     declaration: 'export interface PaneOpenResult {\n    id: string;\n    isPlaced: boolean;\n    reason?: string;\n}',
+  },
+  {
+    name: 'PasswordChangeRefusal',
+    declaration: 'export type PasswordChangeRefusal = \'current-password\' | \'slow-down\' | \'username\' | \'password\';',
+  },
+  {
+    name: 'PasswordChangeResult',
+    declaration: 'export type PasswordChangeResult = {\n    readonly status: \'refused\';\n    readonly reason: PasswordChangeRefusal;\n} | {\n    readonly status: \'changed\';\n    readonly otherLogins: \'signed-out\' | \'unconfirmed\';\n};',
+  },
+  {
+    name: 'PasswordLoginStatus',
+    declaration: 'export interface PasswordLoginStatus {\n    readonly username: string | null;\n    readonly currentPasswordRequired: boolean;\n    readonly minLength: number;\n}',
   },
   {
     name: 'PatchHunk',

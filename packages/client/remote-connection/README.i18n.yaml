@@ -3,23 +3,26 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/remote-connection/README.md
 /:
-  en: da9b40b15dbf1306
-  zh: 67fcfed98a961f88
+  en: 1635773a160b54ef
+  zh: 4493561240c986e0
 /deepseek-ai-dsh-client-remote-connection:
   en: 9bbd5b81d7f513ef
   zh: ba7d27a7b0f22dc9
 /deepseek-ai-dsh-client-remote-connection/summary:
-  en: 6f43444b88f0b1ac
-  zh: 46cf92c078350c5e
+  en: 78dd17d739f26bf8
+  zh: 33b1aff5858dabd2
 /deepseek-ai-dsh-client-remote-connection/table-of-contents:
-  en: cb4114e511d9a1bb
-  zh: e114ec11dac86de9
+  en: 0c41799bc07c99a4
+  zh: f7d70d610d883469
 /deepseek-ai-dsh-client-remote-connection/use-this-package:
   en: b862b83c3451d98a
   zh: 2ab0c34c5641ac3b
 /deepseek-ai-dsh-client-remote-connection/authentication-and-failures:
-  en: 7b0f8361fa9aaac9
-  zh: 1ca5bb5e7ac12327
+  en: 77839b08254a0dbd
+  zh: 5167be506cdf1713
+/deepseek-ai-dsh-client-remote-connection/password-sign-in:
+  en: 2c635dabc14f71a6
+  zh: 0bb9575211a2144d
 /deepseek-ai-dsh-client-remote-connection/pairing-requests:
   en: 46a6fd8dc2514ef2
   zh: 0e35b1e5f23f2a73

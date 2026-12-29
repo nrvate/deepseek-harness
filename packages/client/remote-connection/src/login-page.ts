@@ -1,5 +1,6 @@
 /** Remote-owned anonymous login document, without Client boot data. */
 import { loginLocales } from './login-locales.ts'
+import { enterPasswordLogin, passwordForm, passwordLoginLocales } from './login-password.ts'
 
 /** Public capabilities shown by the anonymous login page. */
 export interface AuthenticationPageOptions {
@@ -7,6 +8,8 @@ export interface AuthenticationPageOptions {
   readonly tokenLoginEnabled: boolean
   /** Whether the Remote provider accepts device-pairing requests. */
   readonly pairingEnabled?: boolean
+  /** Whether an owner has configured a username and password. */
+  readonly passwordEnabled?: boolean
 }
 
 const pageStyle = `
@@ -30,6 +33,7 @@ p{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 form{display:flex;flex-direction:column;gap:12px;min-width:0}
 form h2{margin:0;font-size:14px;line-height:1.5;font-weight:500}
 form label{font:inherit;color:inherit}
+form>label{font-size:13px;line-height:1.5}
 input,button{box-sizing:border-box;min-width:0;min-height:44px;padding:8px 12px;font:inherit;font-size:14px;line-height:1.5;border-radius:8px}
 input{width:100%;line-height:22px;color:inherit;background:light-dark(#fafafa,#1b1b1c);border:.5px solid color-mix(in srgb,currentColor 16%,transparent);outline:none}
 input::placeholder{color:var(--dsw-alias-label-caption,light-dark(#adb2b8,#81858c));opacity:1}
@@ -49,7 +53,7 @@ button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offs
 @media(pointer:coarse){input{font-size:16px;line-height:24px}}
 `
 
-function scriptJson(value: typeof loginLocales): string {
+function scriptJson(value: typeof loginLocales | typeof passwordLoginLocales): string {
   return JSON.stringify(value).replaceAll('<', '\\u003c')
 }
 
@@ -76,7 +80,7 @@ export function enterAuthenticationPage(
   title.textContent = t.authenticationTitle
   const form = document.getElementById('token-form') as HTMLFormElement | null
   const description = document.getElementById('description') as HTMLElement
-  description.textContent = form === null && document.querySelector('dsh-device-pairing') === null
+  description.textContent = document.querySelector('.methods') === null
     ? t.authenticationUnavailable : t.authenticationDescription
   const clean = new URL(location.href)
   clean.searchParams.delete('token')
@@ -159,9 +163,11 @@ export function renderAuthenticationPage(options: AuthenticationPageOptions): st
   const tokenForm = options.tokenLoginEnabled ? `<form id="token-form" action="./" method="get" aria-labelledby="token-title"><h2 id="token-title"><label id="token-label" for="token">${t.tokenLabel}</label></h2><p id="token-hint" class="hint">${t.tokenHint}</p><input id="token" type="password" name="token" placeholder="${placeholder}" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="token-hint token-error"><p id="token-error" class="error" role="alert"></p><button id="token-submit" type="submit">${t.tokenSubmit}</button></form>` : ''
   const pairing = options.pairingEnabled
     ? `<dsh-device-pairing><noscript><p>${t.pairingScriptRequired}</p></noscript></dsh-device-pairing>` : ''
-  const methods = tokenForm || pairing ? `<div class="methods">${tokenForm}${pairing}</div>` : ''
-  const content = `<h1 id="title">${t.authenticationTitle}</h1><p id="description" class="description">${options.tokenLoginEnabled || options.pairingEnabled ? t.authenticationDescription : t.authenticationUnavailable}</p><div id="qr-notice" class="notice" hidden><p id="status" role="status"></p><a id="open" href="./" hidden>${t.open}</a></div>${methods}`
-  return documentHtml(t.authenticationTitle, content, `(${enterAuthenticationPage.toString()})(${scriptJson(loginLocales)},(${enterBrowser.toString()}))`, options.pairingEnabled)
+  const password = options.passwordEnabled ? passwordForm : ''
+  const methods = password || tokenForm || pairing ? `<div class="methods">${password}${tokenForm}${pairing}</div>` : ''
+  const content = `<h1 id="title">${t.authenticationTitle}</h1><p id="description" class="description">${methods ? t.authenticationDescription : t.authenticationUnavailable}</p><div id="qr-notice" class="notice" hidden><p id="status" role="status"></p><a id="open" href="./" hidden>${t.open}</a></div>${methods}`
+  const passwordScript = options.passwordEnabled ? `;(${enterPasswordLogin.toString()})(${scriptJson(passwordLoginLocales)})` : ''
+  return documentHtml(t.authenticationTitle, content, `(${enterAuthenticationPage.toString()})(${scriptJson(loginLocales)},(${enterBrowser.toString()}))${passwordScript}`, options.pairingEnabled)
 }
 
 /**

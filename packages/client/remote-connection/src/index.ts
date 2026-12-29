@@ -15,12 +15,16 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import { LoginTickets } from './login-tickets.ts'
 import { handleLogin, isQrLogin } from './host-route.ts'
 import { RemoteBrowserAuth } from './remote-auth.ts'
-import { registerRemoteSessions } from './remote-sessions.ts'
+import { registerRemoteSessions, type RemoteSessions } from './remote-sessions.ts'
 import { renderAuthenticationPage } from './login-page.ts'
 import { PairingRequests } from './pairing-requests.ts'
 import { registerPairingRoutes } from './pairing-routes.ts'
 import { registerAnonymousPairing } from './anonymous-assets.ts'
+import { registerCrossSiteEntry } from './cross-site-entry.ts'
+import { MAX_PASSWORD_LENGTH, PasswordLogin, type PasswordConfig } from './password-login.ts'
+import { registerPasswordRoute } from './password-route.ts'
 import type { RemoteConnectionStatus, RemoteLoginId, RemoteLoginState, RemoteLoginTicket } from './types.ts'
+import type { PasswordChangeResult, PasswordLoginStatus } from './password-types.ts'
 import type { PairingDecision, PairingDecisionResult, PairingRequestId, PairingRequestsValue } from './pairing-types.ts'
 
 export type * from './types.ts'
@@ -63,14 +67,16 @@ export interface Config {
     /** Maximum exponential retry delay in milliseconds; at least pollIntervalMs. Default: 10000. */
     retryMaxDelayMs: number
   }
+  /** Password policy and attempt limits for username and password sign-in. */
+  password?: PasswordConfig
 }
 
-type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs'>>
+type ResolvedConfig = Config & Required<Pick<Config, 'browserLogout' | 'logoutCloseTimeoutMs' | 'password'>>
 
 /** Owner-authorized browser login through QR codes, private links, or pairing requests. */
 export default class RemoteConnection extends TypertRemoteService {
   static inject = ['connection', 'connection:authentication', 'credentials', 'webServer', 'webApp']
-  static Config: z<Partial<Omit<Config, 'pairing'>> & { pairing?: Partial<Config['pairing']> }, ResolvedConfig> = z.object({
+  static Config: z<Partial<Omit<Config, 'pairing' | 'password'>> & { pairing?: Partial<Config['pairing']>; password?: Partial<PasswordConfig> }, ResolvedConfig> = z.object({
     cookieMaxAgeDays: z.natural().min(1).default(30),
     browserLogout: z.union(['none', 'revoke']).default('revoke'),
     logoutRealm: z.string().min(1),
@@ -86,10 +92,18 @@ export default class RemoteConnection extends TypertRemoteService {
       maxRetries: z.natural().default(3),
       retryMaxDelayMs: z.natural().min(1).max(2_147_483_647).default(10_000),
     }),
+    password: z.object({
+      minLength: z.natural().min(8).max(MAX_PASSWORD_LENGTH).default(12),
+      freeAttempts: z.natural().min(1).default(5),
+      retryBaseMs: z.natural().min(1).max(2_147_483_647).default(1_000),
+      retryMaxMs: z.natural().min(1).max(2_147_483_647).default(60_000),
+    }),
   })
 
   private readonly tickets = new LoginTickets()
   private readonly pairing: PairingRequests
+  private readonly password: PasswordLogin
+  private sessions: RemoteSessions | undefined
   private readonly owner: Context
   private readonly config: ResolvedConfig
   private readonly lifetime = new AbortController()
@@ -111,7 +125,11 @@ export default class RemoteConnection extends TypertRemoteService {
     if (config.pairing.retryMaxDelayMs < config.pairing.pollIntervalMs) {
       throw new HarnessError('remote-connection: pairing.retryMaxDelayMs must be at least pairing.pollIntervalMs', 'REMOTE_PAIRING_INVALID_CONFIG')
     }
+    if (this.config.password.retryMaxMs < this.config.password.retryBaseMs) {
+      throw new HarnessError('remote-connection: password.retryMaxMs must be at least password.retryBaseMs', 'REMOTE_PASSWORD_INVALID_CONFIG')
+    }
     this.pairing = new PairingRequests(config.pairing)
+    this.password = new PasswordLogin(ctx.credentials, this.config.password)
     this.owner = ctx
   }
 
@@ -120,8 +138,13 @@ export default class RemoteConnection extends TypertRemoteService {
     const ctx = this.owner
     const auth = await RemoteBrowserAuth.create(ctx.credentials, this.config.cookieMaxAgeDays)
     if (this.isStopped()) return
-    const issue = await registerRemoteSessions(ctx, auth, this.config)
-    if (this.isStopped() || issue === undefined) return
+    // A malformed password record stops activation instead of silently removing that sign-in method.
+    await this.password.username()
+    if (this.isStopped()) return
+    const sessions = await registerRemoteSessions(ctx, auth, this.config)
+    if (this.isStopped() || sessions === undefined) return
+    this.sessions = sessions
+    const { issue } = sessions
     ctx.effect(function* (this: RemoteConnection) {
       ctx.inject(['deviceHub'], (scope) => {
         scope.effect(() => this.pairing.attach(scope.deviceHub))
@@ -163,6 +186,8 @@ export default class RemoteConnection extends TypertRemoteService {
           response.off('close', onClose)
         }
       })
+      yield registerCrossSiteEntry(ctx)
+      yield registerPasswordRoute(ctx, this.password, this.lifetime.signal, sessions.issueRecorded)
       registerAnonymousPairing(ctx, this.config.pairing)
       yield registerPairingRoutes(ctx, this.pairing, this.lifetime, issue)
       yield ctx.webServer.register({
@@ -211,6 +236,7 @@ export default class RemoteConnection extends TypertRemoteService {
       const html = renderAuthenticationPage({
         tokenLoginEnabled: this.tokenLoginUrl(this.owner.webApp.getAdvertisedUrl()) !== undefined,
         pairingEnabled: true,
+        passwordEnabled: await this.password.username() !== null,
       })
       return new Response(request.method === 'HEAD' ? null : html, { status: qrLogin ? 200 : 401, headers })
     }
@@ -301,11 +327,82 @@ export default class RemoteConnection extends TypertRemoteService {
     return this.pairing.decide(id, decision)
   }
 
-  private requireOwner(): void {
-    if (this.ctx.invocation?.peer.principal.kind !== 'owner') {
+  /**
+   * Read whether password sign-in is configured, without its hash.
+   * @param signal - current Remote call's cancellation.
+   * @returns the username, password policy, and whether this login must confirm the current password.
+   */
+  @Remote
+  async passwordLogin(signal: AbortSignal): Promise<PasswordLoginStatus> {
+    signal.throwIfAborted()
+    const { peer, sessions } = this.requireOwner()
+    const username = await this.password.username()
+    return {
+      username, currentPasswordRequired: username !== null && sessions.owns(peer), minLength: this.config.password.minLength,
+    }
+  }
+
+  /**
+   * Set the username and password and sign out every other QR, pairing, and password login.
+   * A login from the launch token can replace a forgotten password without the current one.
+   * @param username - sign-in name without surrounding whitespace.
+   * @param password - new password; only its salted hash is stored.
+   * @param currentPassword - current password, or null when the status does not require it.
+   * @returns the committed change, or the refusal that left the stored password unchanged.
+   */
+  @Remote
+  async setPassword(username: string, password: string, currentPassword: string | null): Promise<PasswordChangeResult> {
+    const { peer, sessions } = this.requireOwner()
+    const violation = this.password.policyViolation(username, password)
+    if (violation !== undefined) return { status: 'refused', reason: violation }
+    return this.changePassword(peer, sessions, currentPassword, () => this.password.store(username, password))
+  }
+
+  /**
+   * Turn password sign-in off and sign out every other QR, pairing, and password login.
+   * @param currentPassword - current password, or null when the status does not require it.
+   * @returns the committed change, or the refusal that left the stored password unchanged.
+   */
+  @Remote
+  async removePassword(currentPassword: string | null): Promise<PasswordChangeResult> {
+    const { peer, sessions } = this.requireOwner()
+    return this.changePassword(peer, sessions, currentPassword, () => this.password.remove())
+  }
+
+  private async changePassword(
+    peer: PeerScope, sessions: RemoteSessions, currentPassword: string | null, commit: () => Promise<void>,
+  ): Promise<PasswordChangeResult> {
+    const change = async (): Promise<PasswordChangeResult> => {
+      await commit()
+      try {
+        const { state } = await sessions.signOutOthers(peer)
+        return { status: 'changed', otherLogins: state === 'revoked' ? 'signed-out' : 'unconfirmed' }
+      } catch (error) {
+        this.owner.logger.warn('Password changed, but other logins could not be confirmed signed out', error)
+        return { status: 'changed', otherLogins: 'unconfirmed' }
+      }
+    }
+    if (!sessions.owns(peer) || await this.password.username() === null) {
+      const result = await this.password.exclusive(change)
+      return result.status === 'slow-down' ? { status: 'refused', reason: 'slow-down' } : result
+    }
+    const attempt = await this.password.attempt(null, currentPassword ?? '', change)
+    switch (attempt.status) {
+      case 'accepted': return attempt.value
+      case 'slow-down': return { status: 'refused', reason: 'slow-down' }
+      // Another login removed the password first; this login reads the new status before retrying.
+      case 'not-configured':
+      case 'refused': return { status: 'refused', reason: 'current-password' }
+    }
+  }
+
+  private requireOwner(): { readonly peer: PeerScope; readonly sessions: RemoteSessions } {
+    const peer = this.ctx.invocation?.peer
+    if (peer?.principal.kind !== 'owner') {
       throw new RemoteError('remote-connection/owner-required', 'Only an authenticated owner can authorize browser access.', {})
     }
-    if (this.isStopped()) throw new RemoteError('remote-connection/disposed', 'Remote login is no longer available.', {})
+    if (this.isStopped() || this.sessions === undefined) throw new RemoteError('remote-connection/disposed', 'Remote login is no longer available.', {})
+    return { peer, sessions: this.sessions }
   }
 
   private loginBaseUrl(method: 'qr' | 'token'): string {

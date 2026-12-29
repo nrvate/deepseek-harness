@@ -10,9 +10,11 @@
     "src/anonymous",
     "src/login-page.ts",
     "src/login-locales.ts",
+    "src/login-password.ts",
     "src/types.ts",
     "src/css-modules.d.ts",
-    "src/pairing-types.ts"
+    "src/pairing-types.ts",
+    "src/password-types.ts"
   ],
   "references": [
     {

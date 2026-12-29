@@ -394,6 +394,30 @@ Owner-authorized browser login through QR codes, private links, or pairing reque
  * @returns committed decision, or unavailable after cancellation, expiry, or collection.
  */
 @Remote decidePairing(id: PairingRequestId, decision: PairingDecision, signal: AbortSignal): PairingDecisionResult
+
+/**
+ * Read whether password sign-in is configured, without its hash.
+ * @param signal - current Remote call's cancellation.
+ * @returns the username, password policy, and whether this login must confirm the current password.
+ */
+@Remote async passwordLogin(signal: AbortSignal): Promise<PasswordLoginStatus>
+
+/**
+ * Set the username and password and sign out every other QR, pairing, and password login.
+ * A login from the launch token can replace a forgotten password without the current one.
+ * @param username - sign-in name without surrounding whitespace.
+ * @param password - new password; only its salted hash is stored.
+ * @param currentPassword - current password, or null when the status does not require it.
+ * @returns the committed change, or the refusal that left the stored password unchanged.
+ */
+@Remote async setPassword(username: string, password: string, currentPassword: string | null): Promise<PasswordChangeResult>
+
+/**
+ * Turn password sign-in off and sign out every other QR, pairing, and password login.
+ * @param currentPassword - current password, or null when the status does not require it.
+ * @returns the committed change, or the refusal that left the stored password unchanged.
+ */
+@Remote async removePassword(currentPassword: string | null): Promise<PasswordChangeResult>
 ```
 
 Source: [`packages/client/remote-connection/src/index.ts`](../../packages/client/remote-connection/src/index.ts)

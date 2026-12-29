@@ -4,7 +4,7 @@ import type { Duplex } from 'node:stream'
 import { isDeepStrictEqual } from 'node:util'
 import { FiberState, type Context } from '@deepseek-ai/cordis'
 import type { ConnectionTrustRequest, PeerScope } from '@deepseek-ai/dsh-client-connection'
-import type { DeviceLogin, LogoutMode } from '@deepseek-ai/dsh-device-hub/types'
+import type { DeviceLogin, DeviceRevokeResult, LogoutMode } from '@deepseek-ai/dsh-device-hub/types'
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import { REMOTE_LOGIN_ISSUER, type RemoteBrowserAuth, type RemoteBrowserIdentity } from './remote-auth.ts'
 import { openRemoteCredentials } from './remote-credentials.ts'
@@ -34,6 +34,26 @@ export type IssueRemoteCookie = (
   request: ConnectionTrustRequest, device?: RemoteBrowserIdentity,
 ) => Promise<string | undefined>
 
+/** Remote login operations available after activation. */
+export interface RemoteSessions {
+  /** Issue or renew a Cookie for an authorized QR or pairing login. */
+  readonly issue: IssueRemoteCookie
+  /** Issue a Cookie and record it immediately, so a later revocation includes it even if it was never used. */
+  readonly issueRecorded: IssueRemoteCookie
+  /**
+   * Whether Remote issued the login behind a Peer.
+   * @param peer - authenticated caller.
+   * @returns false for launch-token and other providers' logins.
+   */
+  owns(peer: PeerScope): boolean
+  /**
+   * Sign out every Remote login except the caller's.
+   * @param peer - authenticated caller; a caller from another provider keeps no Remote login.
+   * @returns whether all revoked connections were confirmed closed.
+   */
+  signOutOthers(peer: PeerScope): Promise<DeviceRevokeResult>
+}
+
 function mergeDevice(previous: DeviceLogin, current: DeviceLogin): DeviceLogin {
   const device = { ...current }
   if (device.model === undefined && previous.model !== undefined) device.model = previous.model
@@ -55,11 +75,11 @@ function mergeDevice(previous: DeviceLogin, current: DeviceLogin): DeviceLogin {
  * @param ctx - Remote plugin activation that owns the session Peers.
  * @param auth - signer for this listener's QR and pairing Cookies.
  * @param config - device logout policy and maximum wait for a revoked login to close.
- * @returns the Cookie issuer, or undefined when the activation has stopped.
+ * @returns login operations, or undefined when the activation has stopped.
  */
 export async function registerRemoteSessions(
   ctx: Context, auth: RemoteBrowserAuth, config: LogoutConfig,
-): Promise<IssueRemoteCookie | undefined> {
+): Promise<RemoteSessions | undefined> {
   const active = new Map<string, Login>()
   const owners = new WeakMap<PeerScope, Login>()
   const stopped = () => ctx.fiber.uid === null || ctx.fiber.state === FiberState.UNLOADING
@@ -217,7 +237,7 @@ export async function registerRemoteSessions(
       onLogoutFailed(failure) { ctx.logger.warn('Remote device logout failed', failure) },
     })
   })
-  return async (request, device) => {
+  const issue: IssueRemoteCookie = async (request, device) => {
     const secure = ctx.webServer.protocol === 'https:'
     const previous = auth.authenticate(request, secure)
     if (previous) {
@@ -227,5 +247,16 @@ export async function registerRemoteSessions(
       }
     }
     return auth.createSessionCookie(request, secure, device)
+  }
+  return {
+    issue,
+    async issueRecorded(request, device) {
+      const cookie = await issue(request, device)
+      const host = request.headers instanceof Headers ? request.headers.get('host') : request.headers.host
+      if (cookie === undefined || typeof host !== 'string') return undefined
+      return verify({ headers: { host, cookie: cookie.split(';', 1).join('') } }) ? cookie : undefined
+    },
+    owns: peer => owners.has(peer),
+    signOutOthers: peer => credentials.revokeOthers(owners.get(peer)?.fingerprint),
   }
 }

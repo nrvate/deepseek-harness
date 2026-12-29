@@ -1243,6 +1243,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   PairingDecision: 'web-server.md',
   PairingDecisionResult: 'web-server.md',
   PairingRequestsValue: 'web-server.md',
+  PasswordChangeResult: 'web-server.md',
+  PasswordLoginStatus: 'web-server.md',
   WebRoute: 'web-server.md',
   WebResourceRoute: 'web-server.md',
   IndexInjection: 'web-server.md',

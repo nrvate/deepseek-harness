@@ -131,13 +131,26 @@ async function handleRequest(
   }
 }
 
-function send(response: ServerResponse, status: number, body: object, headers: Record<string, string> = {}): void {
+/**
+ * Send a JSON reply that no cache may store.
+ * @param response - reply to complete; a destroyed response is ignored.
+ * @param status - HTTP status.
+ * @param body - JSON body.
+ * @param headers - additional response headers.
+ */
+export function send(response: ServerResponse, status: number, body: object, headers: Record<string, string> = {}): void {
   if (response.destroyed) return
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers })
   response.end(JSON.stringify(body))
 }
 
-function readBody(request: IncomingMessage, signal: AbortSignal): Promise<BodyResult> {
+/**
+ * Read an anonymous request body of at most 1KiB.
+ * @param request - incoming request whose body has not been consumed.
+ * @param signal - ends the read when the client leaves or the plugin stops.
+ * @returns the decoded text, or why it could not be read.
+ */
+export function readBody(request: IncomingMessage, signal: AbortSignal): Promise<BodyResult> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = []
     let size = 0

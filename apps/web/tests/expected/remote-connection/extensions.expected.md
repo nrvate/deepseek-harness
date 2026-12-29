@@ -18,6 +18,17 @@
   - region "配对申请":
     - heading "配对申请" [level=3]
     - paragraph: 在另一台设备上打开此应用并申请配对，核对两端配对码后再批准
+- region "密码登录":
+  - heading "密码登录" [level=3]
+  - paragraph: 在任意浏览器中使用用户名和密码登录，Host 重启后仍然有效
+  - text: 用户名
+  - textbox "用户名"
+  - text: 新密码
+  - textbox "新密码"
+  - paragraph: 至少 12 个字符
+  - text: 再次输入新密码
+  - textbox "再次输入新密码"
+  - button "开启" [disabled]
 - region "设备管理":
   - heading "设备管理" [level=3]
   - paragraph: 已确认的当前设备排在首位，其余按最近登录时间排列，无记录的设备排在最后

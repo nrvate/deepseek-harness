@@ -1,5 +1,5 @@
 ---
-description: "QR login, private login links, and owner-approved browser pairing."
+description: "QR login, private login links, password sign-in, and owner-approved browser pairing."
 kind: "package-reference"
 ---
 
@@ -9,12 +9,13 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Settings shows shared sign-in guidance, then access-address and QR login cards. A signed-in owner can generate a one-use QR code or copy a tokenized URL to sign another browser into the same Host. QR redemption issues a Remote browser cookie; credential links use independent Token login. Without a credential link, copying uses the clean address. Credential warnings follow QR generation or successful copying of credentials. The login link displays its token and fades at the right edge. Clipboard outcomes use a shell toast that survives closing settings.
+Settings shows shared sign-in guidance, then access-address and QR login cards. A signed-in owner can generate a one-use QR code or copy a tokenized URL to sign another browser into the same Host, or set a username and password for sign-in. QR redemption issues a Remote browser cookie; credential links use independent Token login. Without a credential link, copying uses the clean address. Credential warnings follow QR generation or successful copying of credentials. The login link displays its token and fades at the right edge. Clipboard outcomes use a shell toast that survives closing settings.
 
 ## Table of Contents
 
 - [Use this package](#use-this-package)
 - [Authentication and failures](#authentication-and-failures)
+- [Password sign-in](#password-sign-in)
 - [Pairing requests](#pairing-requests)
 - [Add settings options](#add-settings-options)
 - [Replace the settings panel](#replace-the-settings-panel)
@@ -53,6 +54,28 @@ With the default `browserLogout: revoke`, another signed-in device can revoke th
 Remote records the revocation of the device’s QR and pairing credentials before closing their Peers and WebSockets. Its `revoked` result confirms both steps. A `partial` result means the credentials have been revoked and connection cleanup could not be confirmed. A new logout request retries cleanup for connections still open. Remote withholds admission while its revocation records are unavailable. An invalid revocation record at startup prevents activation and reports its credential key. Restore a compatible record and reload Remote to resume admission.
 
 Remote uses one root login document for ordinary sign-in and QR exchange. A trusted but unauthenticated visit to the ordinary root receives HTTP 401; HEAD retains 401 without a body. The `login=qr` mode returns the same ordinary login document with HTTP 200 even when the browser already has a login cookie; it shows a centered HARNESS wordmark, spinner, and localized **Signing in…** status during QR exchange, then restores the sign-in controls if the exchange fails. The document exposes no Token value or private application injections; the Token form appears whenever Token publishes an entry. The Token field accepts either a token or a full login link, and its placeholder uses the current page’s protocol, address, port, and application path with `xxx` as the example token and the theme’s caption color. Existing query parameters and fragments are omitted. Initial HTML uses a generic address template until the page initializes. Its hint directs users to copy a link from Settings → Remote connection on a signed-in device and paste it into this page. The page uses the application’s default font stack and grayscale text rendering. The Token field uses the theme’s blue focus border, with validation errors taking priority. Outside QR mode it renders the application with the admitted Peer. Source rejection remains 403; authentication failure without another successful provider remains 503.
+
+<a id="password-sign-in"></a>
+## Password sign-in
+
+Password sign-in is off until an owner sets a username and password in Settings → Remote connection. The anonymous sign-in page then shows a username and password form above the other methods. The password stays valid across Host restarts, unlike the launch token. One Harness home has one password.
+
+The page sends the credentials in a same-origin JSON POST to `password/login`, after WebServer’s anonymous source checks. Success issues a Remote browser Cookie with the same lifetime, renewal, and device sign-out as a QR login. The Cookie carries `Secure` when the browser’s `Origin` is HTTPS, including behind a proxy that terminates TLS. A plain HTTP address transmits the password without encryption.
+
+Remote stores the username, a random salt, and a scrypt hash in the credential record `client-remote-connection/password`; it never stores or logs the password. An invalid record stops activation and reports its key. A wrong username and a wrong password receive the same response. Remote checks one attempt at a time and delays all attempts after repeated failures. The limit covers the whole process because clients behind a tunnel or proxy share one source address, so someone else’s failed attempts can delay the owner. Token and pairing login remain available during a delay.
+
+Changing or turning off the password signs out every other QR, pairing, and password login recorded for the Harness home. Launch-token logins stay signed in; sign them out under Device management. A caller whose login was issued by Remote must supply the current password. A launch-token login does not need it, so the URL printed by `dsh web` recovers a forgotten password.
+
+Configure the policy under this plugin’s `password` field:
+
+| Field | Default | Meaning |
+|---|---:|---|
+| `password.minLength` | 12 | Fewest characters accepted for a new password; from 8 to 128 |
+| `password.freeAttempts` | 5 | Consecutive failures accepted before attempts are delayed |
+| `password.retryBaseMs` | 1000 | First delay, doubled by each later failure |
+| `password.retryMaxMs` | 60000 | Longest delay; must be at least the first delay |
+
+Browsers withhold login Cookies when another site, such as an identity proxy, opens the application. For a top-level GET of the bare root from another site, Remote returns a fixed page that reopens the root as a same-origin visit. The page reveals no login state. Remote still requires a trusted Host, and all other cross-site requests are refused.
 
 ## Pairing requests
 

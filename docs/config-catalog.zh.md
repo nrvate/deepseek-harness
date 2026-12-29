@@ -698,6 +698,20 @@ export interface Config {
     /** Maximum exponential retry delay in milliseconds; at least pollIntervalMs. Default: 10000. */
     retryMaxDelayMs: number
   }
+  /** Password policy and attempt limits for username and password sign-in. */
+  password?: PasswordConfig
+}
+
+/** Validated password policy and attempt limits. */
+export interface PasswordConfig {
+  /** Fewest characters accepted for a new password. Default: 12. */
+  minLength: number
+  /** Consecutive failures accepted before attempts are delayed. Default: 5. */
+  freeAttempts: number
+  /** First delay after the free attempts, doubled by each later failure. Default: 1000. */
+  retryBaseMs: number
+  /** Longest delay between attempts. Default: 60000. */
+  retryMaxMs: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-remote-connection -->

@@ -22,6 +22,7 @@ import { RemoteConnectionSection } from './RemoteConnectionSection.tsx'
 import { RemoteConnectionSettings } from './RemoteConnectionSettings.tsx'
 import { PairingApproval } from './pairing-approval.ts'
 import { requestsResource } from './pairing-resource.ts'
+import { registerPasswordSettings } from './password-settings.ts'
 import { PairingToast, type PairingInjected } from './PairingRequests.tsx'
 import { en, zh, ja, es, fr, de, ru, pt, type RemoteConnectionLocaleKey } from './locales.ts'
 
@@ -79,6 +80,7 @@ export async function apply(ctx: Context): Promise<void> {
   })
   const t = ctx.locale.bind('remoteConnection')
   ctx.inject(['remote:remoteConnection'], (scope) => {
+    registerPasswordSettings(scope)
     const remote = scope.remote.remoteConnection
     const { generation } = scope.get('connection') as ConnectionHandle
     const controller = new RemoteConnectionController({

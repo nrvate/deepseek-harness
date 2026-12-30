@@ -4370,11 +4370,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
       },
       {
-        signature: 'readonly protectedPaths: readonly string[]',
-        description: 'Absolute paths every resolved policy protects.',
-        parameters: [],
-      },
-      {
         signature: 'readonly additionalWritableRoots: readonly string[] | undefined',
         description: 'The frozen extra writable directories shared by every resolved policy, or `undefined` for none.',
         parameters: [],

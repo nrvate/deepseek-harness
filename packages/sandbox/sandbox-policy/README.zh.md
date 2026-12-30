@@ -47,6 +47,7 @@ kind: "package-reference"
 | `mode` | `read-only` | 会话起始的部署默认模式，加载时验证 |
 | `workspaceRoot` | `process.cwd()` | 无 agent 调用所用的绝对回退根目录；未挂载工作目录服务时，header 没有目录的会话也使用它；相对值在加载时拒绝。普通 agent 调用使用会话的工作目录；根为相对路径或含 NUL 字节时调用以 `SANDBOX_INVALID_ROOT` 失败 |
 | `protectedPaths` | 凭证存储 | 受限执行和沙箱文件系统操作都不得读写的路径。默认包括 `~/.ssh`、`~/.gnupg`、`~/.aws`、`~/.azure`、`~/.config/gcloud`、`~/.kube`、`~/.docker/config.json`、`~/.netrc`、`~/.npmrc`、`~/.pypirc`、`~/.git-credentials`、`~/.config/gh/hosts.yml`、`$DSH_HOME/.credentials.yaml` 和 `$DSH_HOME/.env`。`~/` 与 `$DSH_HOME/` 会展开；其他条目必须是绝对路径；`[]` 不保护任何路径 |
+| `protectedPathsEnabled` | `true` | `protectedPaths` 是否生效。**设置 → 通用 → 安全**中的**保护凭证文件**修改此项，无需重新加载 |
 | `additionalWritableRoots` | `[]` | 在 `workspace-write` 下额外允许写入的物理绝对目录；Windows 文件工具执行这些授权，Windows 子进程忽略它们，`read-only` 不授予访问权限 |
 
 会话的工作区根是它所在的目录，读取自[工作目录服务](../../session/working-directory/README.zh.md)：Host 每次移动 Session 的目录（例如进入或离开 worktree），边界都随之移动。对于关联的 Git worktree，仓库的 Git 目录位于该根之外，因此在 `workspace-write` 下写入它的 Git 命令会被拒绝，直到有授权覆盖它：部署可以通过 `additionalWritableRoots` 向所有会话授权，Host 插件可以通过 `registerWritableRoot` 向单个 live Session 授权，[链接工作树授权](../../experimental/sandbox-policy-git/README.zh.md)就为 Session 所在的 worktree 这样做。调用方必须显式选择该目录；策略不会读取 Git 文件或授权父检出目录。这些授权是组合中所有会话共享的部署配置，而非保存的 Session 权限。授权整个 Git 目录也允许修改钩子和配置，后续主机 Git 调用可能在沙箱之外执行它们；仅对可信任务使用此授权。使用物理绝对目录路径。执行限制的主机在每次调用时拒绝不存在的路径、非目录和符号链接目录，包括两次调用之间被替换为符号链接的目录。远端授权在远端主机上验证。
@@ -160,6 +161,7 @@ Current DSH file policy: danger-full-access. The DSH file sandbox does not restr
 这些限制界定了本包提供的策略范围。它们是当前的包级约束，并非通用沙箱对比，也不是待办事项清单。
 
 - **受保护路径由各后端分别强制执行**——bwrap 和 Seatbelt 对受限命令隐藏它们，沙箱文件系统在所有模式下拒绝访问它们；Landlock、Windows ACL runner 以及 `danger-full-access` 下的 shell 仍可读取它们。
+- **受保护路径开关不影响运行中的进程**——已启动的命令和终端保留启动时的策略。
 - **运行时授权不持久化**——配置目录由各会话共享；effect 注册属于一个存活 Session，恢复或派生后必须重新注册。后端支持情况见 [sandbox-local](../sandbox-local/README.zh.md)。
 - **仅限文件操作模式**——`SandboxMode` 管控文件操作；网络和进程策略不在其词汇中，因此这里没有限制它们的旋钮。
 - **有意概述临时区域**——强制执行后端会授予不同的平台临时区域，这些区域在策略解析后才会选定，因此无法在当前上下文中如实枚举。

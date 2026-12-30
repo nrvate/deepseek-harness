@@ -2,6 +2,7 @@
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -82,7 +83,7 @@ describe('redactBlocks', () => {
 })
 
 /** A registry with tools that print what they are given, the guard, and an optional stub credential provider. */
-async function bench(config: Partial<Redaction.Config> = {}, provider?: object) {
+async function bench(config: Parameters<typeof Redaction.Config>[0] = {}, provider?: object) {
   const ctx = new Context()
   roots.push(ctx)
   await ctx.plugin(PersistedSessionDataService)
@@ -101,13 +102,15 @@ async function bench(config: Partial<Redaction.Config> = {}, provider?: object) 
     output: { schema: { type: 'string' }, render: () => [] },
     execute: (args: { text: string }) => Promise.reject(new Error(args.text)),
   }))
-  await ctx.plugin(Redaction, Redaction.Config(config))
+  const fiber = await ctx.plugin(Redaction, config)
+  const resolved = fiber.effectiveConfig as Redaction.Config
+  const setEnabled = (enabled: boolean) => { updateVolatile(resolved.enabled, createVolatile(enabled)) }
   let seq = 0
   const call = async (name: string, text: string): Promise<string> => {
     const result = await executeToolFixture(ctx, { name, arguments: { text }, callId: ToolCallId(`r-${++seq}`), signal: new AbortController().signal })
     return result.content.map(block => block.type === 'text' ? block.text : '').join('')
   }
-  return { ctx, call }
+  return { ctx, call, setEnabled }
 }
 
 describe('the post-execute guard', () => {
@@ -155,6 +158,17 @@ describe('the post-execute guard', () => {
     } finally {
       Reflect.deleteProperty(process.env, 'REDACTION_TEST_TOKEN')
     }
+  })
+
+  it('follows the switch at the next result, keeping an inner listener\'s decision', async () => {
+    const { ctx, call, setEnabled } = await bench()
+    setEnabled(false)
+    expect(await call('echo', GITHUB)).toBe(GITHUB)
+    const off = ctx.on('tools/post-execute', () => Promise.resolve<PostToolDecision>({ kind: 'accept', content: [{ type: 'text', text: `preview ${GITHUB}` }] }))
+    expect(await call('echo', 'ignored')).toBe(`preview ${GITHUB}`)
+    off()
+    setEnabled(true)
+    expect(await call('echo', GITHUB)).toBe('[redacted: GitHub token]')
   })
 
   it('redacts a replacement or a block from an inner listener, and leaves a replaced value to the registry', async () => {

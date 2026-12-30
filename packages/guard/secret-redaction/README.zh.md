@@ -24,6 +24,7 @@ kind: "package-reference"
 
 | 配置键 | 默认值 | 含义 |
 |---|---|---|
+| `enabled` | `true` | 是否对工具结果脱敏。修改从下一个结果起生效，无需重新加载；**设置 → 通用 → 安全**中的**隐藏工具结果中的密钥**修改此项 |
 | `environment` | `true` | 对名称匹配 `KEY`、`TOKEN`、`SECRET`、`PASSW`、`PWD`、`CREDENTIAL`、`AUTH`、`COOKIE`、`_PAT`、`DSN`、`CONNECTION_STRING` 或 `DATABASE_URL` 的 harness 环境变量的值，以及任意变量中 URL 携带的密码进行脱敏 |
 | `credentials` | `true` | 对凭证提供方持有的内容脱敏：它解析的 `credentialRefs`、存储的 api key 及其环境变量值，以及存储的授权中的每个字符串 |
 | `credentialRefs` | `['DEEPSEEK_API_KEY']` | 每次调用时解析的凭证引用 |

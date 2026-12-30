@@ -4418,7 +4418,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-sandbox-policy`
 
 - `inject`: `sessionProjections`
-- `refs`: [`SandboxMode`](subsystems/sandbox.md)
+- `refs`: [`SandboxMode`](subsystems/sandbox.md) · `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/sandbox/sandbox-policy/src/index.ts`](../packages/sandbox/sandbox-policy/src/index.ts)
 
 ```ts config-catalog
@@ -4443,6 +4443,11 @@ export interface Config {
    * `$DSH_HOME/` prefixes expand. Defaults to {@link DEFAULT_PROTECTED_PATHS}; an empty list protects nothing.
    */
   protectedPaths?: string[]
+  /**
+   * Whether `protectedPaths` applies (default: true). A change reaches the next resolved policy;
+   * running commands and open terminals keep the policy they started with.
+   */
+  protectedPathsEnabled?: Volatile<boolean>
   /**
    * Extra physical absolute directories that `workspace-write` may also write under
    * (default: none). The supervisor names them explicitly; there is no
@@ -4544,11 +4549,14 @@ export interface RuntimeProcessEvents {
 ## `@deepseek-ai/dsh-secret-redaction`
 
 - `inject`: `tools`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/guard/secret-redaction/src/index.ts`](../packages/guard/secret-redaction/src/index.ts)
 
 ```ts config-catalog
 /** Which secrets the guard redacts. */
 export interface Config {
+  /** Redact tool results at all; read at every result. */
+  enabled: Volatile<boolean>
   /** Redact the values of harness environment variables whose names look like credentials. */
   environment: boolean
   /** Redact the values the credential provider stores and resolves. */
@@ -6390,14 +6398,7 @@ export interface Config {
   searchTimeoutMs?: number
   /** Cap on source characters converted and complete `web_fetch` output characters. Defaults to 200000. */
   fetchMaxOutputChars?: number
-  /** `ask` (default): fetching a host outside `fetchAllowedHosts` asks the person first; `allow`: every fetch runs without asking. */
-  fetchApproval?: FetchApproval
-  /** Hosts `web_fetch` reaches without asking: exact names, or `*.` and a domain for its subdomains. Defaults to none. */
-  fetchAllowedHosts?: string[]
 }
-
-/** Whether `web_fetch` asks before fetching a host outside the allow-list, or fetches every URL without asking. */
-export type FetchApproval = 'ask' | 'allow'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-web -->
 
@@ -6607,6 +6608,26 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-deepseek-api -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-approval -->
+<a id="deepseek-aidsh-web-fetch-approval"></a>
+
+## `@deepseek-ai/dsh-web-fetch-approval`
+
+- `inject`: `tools`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/guard/web-fetch-approval/src/index.ts`](../packages/guard/web-fetch-approval/src/index.ts)
+
+```ts config-catalog
+/** Whether fetches are gated, and the hosts that never ask. */
+export interface Config {
+  /** Ask before fetching a host outside `allowedHosts`; read at every call. */
+  enabled: Volatile<boolean>
+  /** Hosts `web_fetch` reaches without asking: exact names, or `*.` and a domain for its subdomains. */
+  allowedHosts: string[]
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-approval -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-web-fetch-http -->
 <a id="deepseek-aidsh-web-fetch-http"></a>
@@ -6857,6 +6878,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-mcp-servers` | — | [`packages/client/ui-settings-mcp-servers/src/index.ts`](../packages/client/ui-settings-mcp-servers/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-security` | — | [`packages/client/ui-settings-security/src/index.ts`](../packages/client/ui-settings-security/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-shell` | — | [`packages/client/ui-settings-shell/src/index.ts`](../packages/client/ui-settings-shell/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-subagent` | — | [`packages/client/ui-settings-subagent/src/index.ts`](../packages/client/ui-settings-subagent/src/index.ts) |

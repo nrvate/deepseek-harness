@@ -9,6 +9,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join, resolve, sep } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type { Session as SessionInterface } from '@deepseek-ai/dsh-session'
@@ -451,6 +452,21 @@ describe('protected paths', () => {
     await none.plugin(SessionProjectionRegistry)
     await none.plugin(SandboxPolicyService, { protectedPaths: [] })
     expect(none.sandboxPolicy.resolve()).not.toHaveProperty('protectedPaths')
+  })
+
+  it('follows the switch at the next resolution, and an earlier policy keeps its paths', async () => {
+    const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
+    await ctx.plugin(SessionProjectionRegistry)
+    const fiber = await ctx.plugin(SandboxPolicyService, { protectedPaths: ['/srv/secrets'] })
+    const { protectedPathsEnabled } = fiber.effectiveConfig as ReturnType<typeof SandboxPolicyService.Config>
+    const before = ctx.sandboxPolicy.resolve()
+    updateVolatile(protectedPathsEnabled, createVolatile(false))
+    expect(ctx.sandboxPolicy.protectedPaths).toEqual([])
+    expect(ctx.sandboxPolicy.resolve()).not.toHaveProperty('protectedPaths')
+    expect(before.protectedPaths).toEqual(['/srv/secrets'])
+    updateVolatile(protectedPathsEnabled, createVolatile(true))
+    expect(ctx.sandboxPolicy.resolve().protectedPaths).toEqual(['/srv/secrets'])
   })
 
   it('refuses a relative protected path at load', async () => {

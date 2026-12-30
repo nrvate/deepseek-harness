@@ -14,7 +14,7 @@
  * @module @deepseek-ai/dsh-secret-redaction
  */
 
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context, Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { PostToolDecision } from '@deepseek-ai/dsh-tools'
@@ -28,6 +28,8 @@ export const inject = ['tools']
 
 /** Which secrets the guard redacts. */
 export interface Config {
+  /** Redact tool results at all; read at every result. */
+  enabled: Volatile<boolean>
   /** Redact the values of harness environment variables whose names look like credentials. */
   environment: boolean
   /** Redact the values the credential provider stores and resolves. */
@@ -43,13 +45,14 @@ export interface Config {
 }
 
 export const Config = z.object({
+  enabled: z.boolean().default(true).volatile(),
   environment: z.boolean().default(true),
   credentials: z.boolean().default(true),
   credentialRefs: z.array(String).default(['DEEPSEEK_API_KEY']),
   patterns: z.boolean().default(true),
   minLength: z.number().step(1).min(4).default(8),
   extraNames: z.array(String).default([]),
-}) as z<Partial<Config>, Config>
+})
 
 /** A value to replace, and the name the replacement shows instead. */
 export interface Secret {
@@ -174,6 +177,7 @@ export function apply(ctx: Context, config: Config): void {
   const refs = config.credentialRefs.map(credentialRef)
   ctx.on('tools/post-execute', async (_exec, result, next): Promise<PostToolDecision> => {
     const decision = await next()
+    if (!config.enabled.get()) return decision
     // Secrets are read per call: a credential stored or changed since the last call is covered by the next.
     const secrets = [
       ...config.environment ? environmentSecrets(process.env, config.extraNames, config.minLength) : [],

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Security settings",
+    "description": "Switches for credential protection, web fetch approval, and secret redaction in General settings."
+  }
+}

@@ -22,13 +22,14 @@ The `guard/` group keeps the agent loop productive by watching for two common fa
 <a id="packages"></a>
 ## Packages
 
-Two small plugins cover the two patterns, and a third keeps credentials out of tool results; each README below explains when to keep, tune, or remove it.
+Two small plugins cover the two patterns, a third keeps credentials out of tool results, and a fourth asks before web fetches; each README below explains when to keep, tune, or remove it.
 
 | Package | What it provides |
 |---|---|
 | [`repeat-tool-reminder/`](repeat-tool-reminder/README.md) | Reminds the model when it repeats the same tool call, so it changes approach or finishes |
 | [`timeout-policy/`](timeout-policy/README.md) | Times out tool calls that declare a limit, so the model gets a clear error instead of waiting forever |
 | [`secret-redaction/`](secret-redaction/README.md) | Replaces known credentials and token formats in tool results before the model or the session log sees them |
+| [`web-fetch-approval/`](web-fetch-approval/README.md) | Asks before `web_fetch` reaches a host outside the allow-list |
 
 -----
 

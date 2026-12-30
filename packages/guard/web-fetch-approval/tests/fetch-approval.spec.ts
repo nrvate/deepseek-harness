@@ -12,8 +12,10 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime, { type PreToolDecision } from '@deepseek-ai/dsh-tools'
 import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import WebRuntime, { type WebFetchProvider } from '@deepseek-ai/dsh-web'
-import * as ToolWeb from '../src/index.ts'
-import { hostAllowed } from '../src/fetch-approval.ts'
+import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
+import * as FetchApproval from '../src/index.ts'
+import { hostAllowed } from '../src/allowed-hosts.ts'
 
 const roots: Context[] = []
 afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.dispose())) })
@@ -21,7 +23,7 @@ afterEach(async () => { await Promise.all(roots.splice(0).map(ctx => ctx.fiber.d
 const current = (): Readonly<ModelSelection> | undefined => ({ provider: 'test', model: 'test' })
 const agent = { id: 'session', session: { id: 'session', requestContext: () => undefined }, model: { current } } as Agent
 
-async function bench(config: ToolWeb.Config = {}) {
+async function bench(config: { enabled?: boolean; allowedHosts?: string[] } = {}) {
   const ctx = new Context()
   roots.push(ctx)
   await ctx.plugin(PersistedSessionDataService)
@@ -41,7 +43,10 @@ async function bench(config: ToolWeb.Config = {}) {
     },
   }
   ctx.web.registerFetchProvider(provider)
-  await ctx.plugin(ToolWeb, config)
+  await ctx.plugin(ToolWeb)
+  const fiber = await ctx.plugin(FetchApproval, config)
+  const resolved = fiber.effectiveConfig as FetchApproval.Config
+  const setEnabled = (enabled: boolean) => { updateVolatile(resolved.enabled, createVolatile(enabled)) }
   await ctx.plugin(Object.assign((inner: Context) => { createScope(inner, agent) }, { inject: ['tools'] }))
   // tool-web adds `web_fetch` for an Agent once its creation is announced.
   await agentEvents(ctx, agent).serial('agent/created', { source: 'startup' })
@@ -57,7 +62,7 @@ async function bench(config: ToolWeb.Config = {}) {
       ...caller === null ? {} : { agent: caller },
     })
   }
-  return { ctx, fetched, request, call }
+  return { ctx, fetched, request, call, setEnabled }
 }
 
 describe('hostAllowed', () => {
@@ -84,13 +89,23 @@ describe('web_fetch approval', () => {
     expect(fetched).toEqual([url])
   })
 
-  it('fetches allow-listed hosts, and every host under "allow", without asking', async () => {
-    const listed = await bench({ fetchAllowedHosts: ['*.example.com'] })
+  it('fetches allow-listed hosts, and every host while disabled, without asking', async () => {
+    const listed = await bench({ allowedHosts: ['*.example.com'] })
     expect((await listed.call('https://docs.example.com/page')).isError).toBe(false)
     expect(listed.request).not.toHaveBeenCalled()
-    const open = await bench({ fetchApproval: 'allow' })
+    const open = await bench({ enabled: false })
     expect((await open.call('https://anywhere.test/')).isError).toBe(false)
     expect(open.request).not.toHaveBeenCalled()
+  })
+
+  it('follows the switch at the next call', async () => {
+    const { request, call, setEnabled } = await bench()
+    setEnabled(false)
+    expect((await call('https://anywhere.test/')).isError).toBe(false)
+    expect(request).not.toHaveBeenCalled()
+    setEnabled(true)
+    expect((await call('https://anywhere.test/')).isError).toBe(false)
+    expect(request).toHaveBeenCalledTimes(1)
   })
 
   it('does not ask in a Session with full access, and refuses when no one can be asked', async () => {
@@ -115,7 +130,7 @@ describe('web_fetch approval', () => {
 
   it('refuses a malformed allow-list entry at load', async () => {
     for (const entry of ['https://a.test', 'a.test/path', '*', 'a.*.test', '']) {
-      await expect(bench({ fetchAllowedHosts: [entry] })).rejects.toThrow('must be a host name or "*." followed by a domain')
+      await expect(bench({ allowedHosts: [entry] })).rejects.toThrow('must be a host name or "*." followed by a domain')
     }
   })
 })

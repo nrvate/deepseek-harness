@@ -14,7 +14,7 @@ Status: implemented
 
 **MCP 工具调用遵循按服务器配置的策略。** `mcp-client` 新增 `toolPolicy`：一个 `default` 模式和逐工具模式，取值为 `allow`、`ask` 或 `deny`，默认 `ask`。关卡是客户端为自己的工具注册的 `tools/pre-execute` 监听器，因此原生调用、PTC 调用和子 agent 调用都会经过它；它永远不会放宽后续监听器的拒绝。GUI 在服务器表单中编辑服务器默认值，在工具对话框中编辑逐工具模式，MCP 调用的审批提示还提供**始终允许**。这些修改写入 `mcp-policy`：这是一个存储，Loader 会原地更新它唯一的 volatile 字段。`mcp-client` 的配置是按传输方式区分的 union，其中的字段不能是 volatile，写在那里会使服务器重新连接，丢失其状态以及正在等待审批的调用。
 
-**`web_fetch` 在获取允许列表之外的主机前先询问。** `tool-web` 新增 `fetchApproval`（默认 `ask`）和 `fetchAllowedHosts`。审批提示显示完整 URL。
+**`web_fetch` 在获取允许列表之外的主机前先询问。** Host 级 guard `web-fetch-approval` 提供 `enabled` 和 `allowedHosts`。审批提示显示完整 URL。该 guard 独立于 `tool-web`，因为 Web profile 在每个 Agent 预设内挂载 `tool-web`，设置无法修改那里的配置。
 
 **拥有完全访问权限的会话不会被询问。** `danger-full-access` 是用户选择不经提示运行，因此两个关卡在该模式下都放行。没有审批渠道的调用方（例如审批策略固定为 `never` 的委派子级）会被拒绝。
 
@@ -28,6 +28,8 @@ Status: implemented
 
 工具本身就是所启用功能的第一方集成（浏览器操作和计算机操作驱动）显式设置 `toolPolicy: { default: allow }`。
 
+**三项保护各有一个开关。** 受保护路径、`web_fetch` 审批和脱敏各有一个默认开启的 volatile 布尔字段，由通用设置中的安全分组修改。沙箱挡住工具所需的登录信息（例如 GitHub CLI 的登录）时，人们会改用完全访问权限，从而失去其他所有限制；只关闭一项保护则保留其余保护。
+
 ## 备选方案
 
 **信任 MCP 工具注解（`readOnlyHint`）。** 作为默认值被否决：服务器控制自己的注解，恶意服务器会把每个工具都标为只读。
@@ -40,10 +42,10 @@ Status: implemented
 
 ## 后果
 
-调用 MCP 工具或获取网页的 headless、SDK 和 ACP 运行现在需要审批渠道、`toolPolicy`/`fetchApproval: allow` 或完全访问权限；ACP 客户端会在每次调用时收到权限请求。调用这些工具的录制场景和 Python 冒烟测试显式设置 `allow`。
+调用 MCP 工具或获取网页的 headless、SDK 和 ACP 运行现在需要审批渠道、放行的 `toolPolicy`、停用 `web-fetch-approval` 或在其中列出主机，或者完全访问权限；ACP 客户端会在每次调用时收到权限请求。调用这些工具的录制场景和 Python 冒烟测试显式选择不询问。
 
 Landlock 和 Windows ACL runner 无法隐藏受保护路径，完全访问权限下的 shell 不受限制。脱敏看不到其他 post-execute 监听器替换的值，模型改写含有脱敏值的文件时会写入占位符。
 
 ## 测试
 
-`packages/mcp/mcp-client/tests/policy.spec.ts` 和 `packages/web/tool-web/tests/fetch-approval.spec.ts` 通过真实的工具注册表、配合桩审批服务和沙箱策略服务驱动这两个关卡。`packages/guard/secret-redaction/tests` 覆盖每种来源和格式。`packages/sandbox/sandbox-local/tests/bwrap.e2e.ts` 运行真实的 bwrap 受限执行，验证其无法读取受保护的文件或目录；`packages/fs/fs-sandbox/tests` 覆盖所有模式下以及经由链接的拒绝。`apps/web/tests/mcp-servers.e2e.ts` 在浏览器中针对真实 MCP 服务器设置工具的模式。
+`packages/mcp/mcp-client/tests/policy.spec.ts` 和 `packages/guard/web-fetch-approval/tests/fetch-approval.spec.ts` 通过真实的工具注册表、配合桩审批服务和沙箱策略服务驱动这两个关卡。`packages/guard/secret-redaction/tests` 覆盖每种来源和格式。`packages/sandbox/sandbox-local/tests/bwrap.e2e.ts` 运行真实的 bwrap 受限执行，验证其无法读取受保护的文件或目录；`packages/fs/fs-sandbox/tests` 覆盖所有模式下以及经由链接的拒绝。`apps/web/tests/mcp-servers.e2e.ts` 在浏览器中针对真实 MCP 服务器设置工具的模式，`apps/web/tests/security-settings.e2e.ts` 在浏览器中关闭每项保护并读取运行中的 Host。

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Freigabe von Webabrufen",
+    "description": "Fragt nach, bevor das Webabruf-Tool eine Website öffnet, die nicht auf der Zulassungsliste steht."
+  }
+}

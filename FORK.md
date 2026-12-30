@@ -9,7 +9,7 @@ These are the behavior changes a reader meets without configuring anything. Each
 | Surface | Upstream | This fork | Owner |
 |---|---|---|---|
 | MCP tool calls | run | ask first, per server or per tool | [mcp-client](packages/mcp/mcp-client/README.md#tool-call-policy) |
-| `web_fetch` to a host outside the allow-list | fetch | ask, with the exact URL | [tool-web](packages/web/tool-web/README.md) |
+| `web_fetch` to a host outside the allow-list | fetch | ask, with the exact URL | [web-fetch-approval](packages/guard/web-fetch-approval/README.md) |
 | Credentials in a tool result | pass through | `[redacted: <name>]` | [secret-redaction](packages/guard/secret-redaction/README.md) |
 | Credential stores under a confined command | readable | refused as protected paths | [sandbox-policy](packages/sandbox/sandbox-policy/README.md) |
 | stdio MCP server environment | the harness environment minus credential-shaped names | an allow-list, plus the server's own `env` | [mcp-client](packages/mcp/mcp-client/README.md#stdio-environment) |
@@ -82,9 +82,13 @@ A stdio server now inherits only an allow-list of the harness environment: ident
 
 ## Security and privacy
 
-### `web_fetch` host approval: `tool-web`
+### Security switches: `ui-settings-security`
 
-`tool-web` ([README](packages/web/tool-web/README.md)) has `fetchApproval` (`ask` by default) and `fetchAllowedHosts` (default empty). A host entry is an exact name or `*.` plus a domain, matching subdomains but not the domain itself; entries are validated at load and rejected when empty or carrying a scheme, path, or port. With `ask`, a fetch to a host outside the list goes through the approval service in the `tools/pre-execute` waterfall, so PTC and subagent calls pass through it too, and the prompt shows the exact URL because a prompt-injected model can put conversation content into a query string. A Session with full access fetches without asking, a caller with no approval channel is refused, an unparsable URL is left to the fetch that refuses it, and a later listener's refusal is never relaxed.
+`ui-settings-security` ([README](packages/client/ui-settings-security/README.md)) adds a **Security** group to **Settings → General** with one switch each for protected paths, `web_fetch` approval, and credential redaction. All three are on by default, and a change applies to the next command, fetch, or tool result without a restart. Turning **Protect credential files** off lets a tool such as the GitHub CLI sign in inside the sandbox, so a Session does not need full access for it.
+
+### `web_fetch` host approval: `web-fetch-approval`
+
+`web-fetch-approval` ([README](packages/guard/web-fetch-approval/README.md)) has `enabled` (default `true`) and `allowedHosts` (default empty). It is a Host-level guard rather than a `tool-web` option because the Web profile mounts `tool-web` inside each Agent preset, where Settings cannot reach its config. A host entry is an exact name or `*.` plus a domain, matching subdomains but not the domain itself; entries are validated at load and rejected when empty or carrying a scheme, path, or port. While enabled, a fetch to a host outside the list goes through the approval service in the `tools/pre-execute` waterfall, so PTC and subagent calls pass through it too, and the prompt shows the exact URL because a prompt-injected model can put conversation content into a query string. A Session with full access fetches without asking, a caller with no approval channel is refused, an unparsable URL is left to the fetch that refuses it, and a later listener's refusal is never relaxed.
 
 ### Credential redaction: `secret-redaction`
 

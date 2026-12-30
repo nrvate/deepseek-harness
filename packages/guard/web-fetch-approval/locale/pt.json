@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Aprovação de busca na web",
+    "description": "Pergunta antes que a ferramenta de busca na web abra um site que não está na lista de permitidos."
+  }
+}

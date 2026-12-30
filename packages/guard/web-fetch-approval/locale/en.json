@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Web fetch approval",
+    "description": "Ask before the web fetch tool opens a site that is not on the allow-list."
+  }
+}

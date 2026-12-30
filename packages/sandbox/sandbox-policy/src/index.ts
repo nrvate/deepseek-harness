@@ -8,7 +8,7 @@
 import { isAbsolute, join } from 'node:path'
 import { homedir } from 'node:os'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
-import { Context, Service } from '@deepseek-ai/cordis'
+import { Context, Service, type Volatile } from '@deepseek-ai/cordis'
 import { z as zod } from 'zod'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-agent'
@@ -118,6 +118,11 @@ export interface Config {
    */
   protectedPaths?: string[]
   /**
+   * Whether `protectedPaths` applies (default: true). A change reaches the next resolved policy;
+   * running commands and open terminals keep the policy they started with.
+   */
+  protectedPathsEnabled?: Volatile<boolean>
+  /**
    * Extra physical absolute directories that `workspace-write` may also write under
    * (default: none). The supervisor names them explicitly; there is no
    * automatic repository or gitfile discovery. Entries are execution-world
@@ -154,12 +159,13 @@ const sandboxModeStateSchema = zod.union([
  */
 export class SandboxPolicyService extends Service {
   // Inline schema call: the config catalog walks `static Config` statically.
-  static Config: z<Config> = z.object({
+  static Config = z.object({
     mode: z.union(['read-only', 'workspace-write', 'danger-full-access'] as const).default('read-only'),
     // No schema default: process.cwd() is resolved in the constructor so the
     // stored root is always absolute regardless of how it was supplied.
     workspaceRoot: z.string(),
     protectedPaths: z.array(String).default([...DEFAULT_PROTECTED_PATHS]),
+    protectedPathsEnabled: z.boolean().default(true).volatile(),
     additionalWritableRoots: z.array(z.string()).default([]),
   })
 
@@ -169,8 +175,10 @@ export class SandboxPolicyService extends Service {
   readonly defaultMode: SandboxMode
   /** The absolute `workspace-write` fallback root for calls without a session cwd. */
   readonly workspaceRoot: string
-  /** Absolute paths every resolved policy protects. */
-  readonly protectedPaths: readonly string[]
+  /** The configured protected paths as absolute paths, whether or not protection is on. */
+  private readonly configuredProtectedPaths: readonly string[]
+  /** The live protection switch; absent when a subclass constructs the service without the schema. */
+  private readonly protectedPathsEnabled: Volatile<boolean> | undefined
   /** The frozen extra writable directories shared by every resolved policy, or `undefined` for none. */
   readonly additionalWritableRoots: readonly string[] | undefined
   /** Independently owned grants for each live Session; never restored from its log. */
@@ -191,9 +199,15 @@ export class SandboxPolicyService extends Service {
       throw new Error('sandbox-policy: workspace root must be an absolute execution-world path without NUL bytes')
     }
     this.workspaceRoot = workspaceRoot
-    // schemastery (static Config) already filled `protectedPaths`; the cast records that runtime fact.
-    this.protectedPaths = (config.protectedPaths as string[]).map(expandProtectedPath)
+    // A subclass that constructs the service without the schema keeps the default protection.
+    this.configuredProtectedPaths = (config.protectedPaths ?? DEFAULT_PROTECTED_PATHS).map(expandProtectedPath)
+    this.protectedPathsEnabled = config.protectedPathsEnabled
     this.additionalWritableRoots = resolveAdditionalWritableRoots(config.additionalWritableRoots)
+  }
+
+  /** Absolute paths a policy resolved now protects; empty while protection is off. */
+  get protectedPaths(): readonly string[] {
+    return this.protectedPathsEnabled?.get() === false ? [] : this.configuredProtectedPaths
   }
 
   protected async [Service.init](): Promise<void> {
@@ -265,13 +279,14 @@ export class SandboxPolicyService extends Service {
       ? this.additionalWritableRoots
       : resolveAdditionalWritableRoots([...(this.additionalWritableRoots ?? []), ...registrations.values()])
     const parentMode = request.parent === undefined ? undefined : this.executionModeOverrides.get(request.parent)
+    const { protectedPaths } = this
     const mode = request.mode ?? parentMode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode
     return {
       mode,
       workspaceRoot: this.sessionWorkspaceRoot(session),
       ...additionalWritableRoots === undefined ? {} : { additionalWritableRoots },
       ...session === undefined ? {} : { sessionId: session.id },
-      ...this.protectedPaths.length === 0 ? {} : { protectedPaths: this.protectedPaths },
+      ...protectedPaths.length === 0 ? {} : { protectedPaths },
     }
   }
 

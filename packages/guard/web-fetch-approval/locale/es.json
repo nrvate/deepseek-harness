@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Aprobación de obtención web",
+    "description": "Pregunta antes de que la herramienta de obtención web abra un sitio que no está en la lista de permitidos."
+  }
+}

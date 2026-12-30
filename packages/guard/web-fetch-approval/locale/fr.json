@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Approbation des récupérations web",
+    "description": "Demande confirmation avant que l'outil de récupération web n'ouvre un site absent de la liste autorisée."
+  }
+}

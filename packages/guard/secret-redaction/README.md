@@ -24,6 +24,7 @@ English | [中文](README.zh.md)
 
 | Key | Default | Meaning |
 |---|---|---|
+| `enabled` | `true` | Redact tool results at all. It applies from the next result without a reload, and **Hide secrets in tool results** in **Settings → General → Security** changes it |
 | `environment` | `true` | Redact the values of harness environment variables whose names match `KEY`, `TOKEN`, `SECRET`, `PASSW`, `PWD`, `CREDENTIAL`, `AUTH`, `COOKIE`, `_PAT`, `DSN`, `CONNECTION_STRING`, or `DATABASE_URL`, and the password of any URL a variable holds |
 | `credentials` | `true` | Redact what the credential provider holds: the `credentialRefs` it resolves, stored api keys and their environment values, and every string in stored grants |
 | `credentialRefs` | `['DEEPSEEK_API_KEY']` | Credential references resolved on each call |

@@ -120,8 +120,7 @@ async function mountTools(opts: {
   await ctx.plugin(WebRuntime, opts.webConfig ?? {})
   if (opts.search) ctx.web.registerSearchProvider(opts.search)
   if (opts.fetchProvider) ctx.web.registerFetchProvider(opts.fetchProvider)
-  // These tests exercise fetching itself; fetch-approval.spec.ts covers asking first.
-  const fiber = await ctx.plugin(ToolWeb, Object.assign({ fetchApproval: 'allow' }, opts.config))
+  const fiber = await ctx.plugin(ToolWeb, opts.config ?? {})
   const agent = agentOnRoute('tool-web', opts.route)
   await ctx.plugin(Object.assign((inner: Context) => { createScope(inner, agent) }, { inject: ['tools'] }))
   await announce(ctx, agent)
@@ -1298,8 +1297,7 @@ describe('web tools offered by route readiness', () => {
     })
     for (const provider of setup.providers) ctx.web.registerSearchProvider(provider)
     for (const provider of setup.fetchProviders ?? []) ctx.web.registerFetchProvider(provider)
-    // These tests cover which routes are offered the tools; fetch-approval.spec.ts covers asking first.
-    const fiber = await ctx.plugin(ToolWeb, { fetchApproval: 'allow' })
+    const fiber = await ctx.plugin(ToolWeb, {})
     const loop = await mountAgentLoopTestHarness(ctx)
     const create = (id: string, options: AgentOptions) => loop.create(brandString<SessionId>(id), options)
     const agent = await create('web-search-admission', { provider: setup.route ?? 'deepseek-official', model: 'deepseek-v4-flash' })

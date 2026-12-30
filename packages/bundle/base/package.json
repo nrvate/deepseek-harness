@@ -88,6 +88,7 @@
     "@deepseek-ai/dsh-pwsh-sandbox": "workspace:*",
     "@deepseek-ai/dsh-repeat-tool-reminder": "workspace:*",
     "@deepseek-ai/dsh-secret-redaction": "workspace:*",
+    "@deepseek-ai/dsh-web-fetch-approval": "workspace:*",
     "@deepseek-ai/dsh-sandbox-local": "workspace:*",
     "@deepseek-ai/dsh-sandbox-policy": "workspace:*",
     "@deepseek-ai/dsh-session-checkpoint-policy": "workspace:*",

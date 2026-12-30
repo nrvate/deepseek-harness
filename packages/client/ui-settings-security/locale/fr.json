@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Paramètres de sécurité",
+    "description": "Contrôle la protection des identifiants, l'approbation des récupérations web et le masquage des secrets dans les paramètres généraux."
+  }
+}

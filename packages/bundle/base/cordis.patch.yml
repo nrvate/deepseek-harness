@@ -468,6 +468,11 @@
     - id: secret-redaction
       name: '@deepseek-ai/dsh-secret-redaction'
 
+    # Asks before `web_fetch` reaches a host outside its allow-list. It mounts on
+    # the Host so one setting covers the `web_fetch` of every Agent preset.
+    - id: web-fetch-approval
+      name: '@deepseek-ai/dsh-web-fetch-approval'
+
     # Durability checkpoints before each model request and top-level dispatch.
     - id: session-checkpoint-policy
       name: '@deepseek-ai/dsh-session-checkpoint-policy'

@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/guard/web-fetch-approval/README.md
+/:
+  en: e4f136715af6b75b
+  zh: 21ab262eb04ef810
+/deepseek-ai-dsh-web-fetch-approval:
+  en: cadf889e268c86b0
+  zh: 2145c0c462c5107c
+/deepseek-ai-dsh-web-fetch-approval/summary:
+  en: 088961842bafba4a
+  zh: 60a35ccc5f8376b2
+/deepseek-ai-dsh-web-fetch-approval/table-of-contents:
+  en: 122f0d41696980b1
+  zh: 528864635b577290
+/deepseek-ai-dsh-web-fetch-approval/use-this-package:
+  en: 2269791d23f86629
+  zh: 0a5de6a57ecf28d6
+/deepseek-ai-dsh-web-fetch-approval/understand-the-implementation:
+  en: 0946db5043097dc7
+  zh: 685181f1cf497b17
+/deepseek-ai-dsh-web-fetch-approval/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-web-fetch-approval/model-experience/refused-fetches:
+  en: 85d292f258e73392
+  zh: 4e8b672a5d74924d
+/deepseek-ai-dsh-web-fetch-approval/model-experience/refused-fetches/what-the-model-sees:
+  en: e6e972403cd6af86
+  zh: a16b8bffca2bb624
+/deepseek-ai-dsh-web-fetch-approval/model-experience/refused-fetches/token-effect:
+  en: cdc425f46b0db682
+  zh: 4e262b2f557b5e7d
+/deepseek-ai-dsh-web-fetch-approval/model-experience/refused-fetches/kv-cache-effect:
+  en: 5d9d87bf749dd387
+  zh: ee3e5b967122497c
+/deepseek-ai-dsh-web-fetch-approval/known-limitations-and-deferred-work:
+  en: 9e0f353846152aac
+  zh: fce03780716621f4
+/deepseek-ai-dsh-web-fetch-approval/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea
